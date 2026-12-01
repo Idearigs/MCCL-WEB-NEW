@@ -16,6 +16,10 @@ const pool = require('../config/pool');
  *     fixed per design, so they are not part of the direct match.
  */
 
+// Designs withdrawn from sale (owner, 2026-12-01). They are left out of the listing (and so
+// the sitemap), and their pages 301 to /wedding-rings via MOVED_PAGES in Client/seo/server.mjs.
+const WITHDRAWN_DESIGNS = ['DC301', 'M141', 'DC149'];
+
 const FILTER_DIMS = ['metal', 'profile', 'width', 'weight', 'quality', 'origin', 'carat', 'coverage', 'shape', 'collection'];
 
 // Colourway from a catalogue metal code: ends Y → Yellow, ends R → Red, else White.
@@ -41,6 +45,8 @@ exports.listDesigns = async (req, res) => {
     // Cluster rings are engagement-style pieces (moved to Engagement), so they never appear
     // among the wedding bands unless that category is asked for explicitly.
     else where += ` AND d.category <> 'Cluster'`;
+    params.push(WITHDRAWN_DESIGNS);
+    where += ` AND d.design_id <> ALL($${params.length}::text[])`;
 
     const { rows } = await pool.query(
       `SELECT d.design_id, d.category, d.design_name, d.design_family,
@@ -102,6 +108,7 @@ exports.listDesigns = async (req, res) => {
 exports.getDesign = async (req, res) => {
   try {
     const { id } = req.params;
+    if (WITHDRAWN_DESIGNS.includes(String(id).toUpperCase())) return res.status(404).json({ success: false, message: 'Design not found' });
     const dq = await pool.query('SELECT * FROM wedding_designs WHERE design_id = $1 AND is_active = TRUE', [id]);
     if (!dq.rows.length) return res.status(404).json({ success: false, message: 'Design not found' });
     const d = dq.rows[0];

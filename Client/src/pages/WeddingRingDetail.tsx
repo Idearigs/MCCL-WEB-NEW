@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import NavigationV2 from '../components/home-v2/NavigationV2';
 import FooterV2 from '../components/home-v2/FooterV2';
 import { T, FONT_DISPLAY, FONT_BODY } from '../components/home-v2/tokens';
@@ -434,6 +434,8 @@ const WeddingRingDetail = (): JSX.Element => {
   };
 
   if (loading) return (<div className="wr"><style>{CSS}</style><NavigationV2 solid /><div className="wr-state"><div className="wr-eyebrow">Loading</div></div></div>);
+  // A design that's been withdrawn (or never existed) goes back to the collection.
+  if (error === 'Design not found') return <Navigate to="/wedding-rings" replace />;
   if (error || !design) return (
     <div className="wr"><style>{CSS}</style><NavigationV2 solid />
       <div className="wr-state">

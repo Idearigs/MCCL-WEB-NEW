@@ -185,6 +185,10 @@ const MOVED_PAGES = {
   '/collections/festina-classic-collection': '/festina',
   '/collections/briston-heritage-collection': '/briston',
   '/collections/roamer-swiss-tradition': '/roamer',
+  // Wedding designs withdrawn from sale (owner, 2026-12-01); keep in step with
+  // WITHDRAWN_DESIGNS in Server/controllers/weddingCatalogueController.js.
+  '/wedding-rings/dc301': '/wedding-rings', '/wedding-rings/m141': '/wedding-rings', '/wedding-rings/dc149': '/wedding-rings',
+  '/wedding/dc301': '/wedding-rings', '/wedding/m141': '/wedding-rings', '/wedding/dc149': '/wedding-rings',
 };
 // Real pages that shouldn't appear in search (account, basket, legacy duplicates).
 const NOINDEX = /^\/(cart|checkout|thank-you|account|orders|favorites|verify-email|auth|admin|secure-viewing|products|product|diamonds)(\/|$)/;
