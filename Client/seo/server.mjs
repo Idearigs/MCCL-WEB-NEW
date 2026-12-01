@@ -240,6 +240,10 @@ const crumbs = (items) => ({
 });
 
 // ── Resolve a path to head data ─────────────────────────────────────────────
+// Google rejects Product markup with no offers, review or rating, so a
+// price-on-request piece gets no Product block (its breadcrumbs still go out).
+const withOffers = (ld) => (ld.offers ? [ld] : []);
+
 // → { status, title, desc, image, canonical, robots, type, ld: [] }
 async function resolve(pathname) {
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/';
@@ -329,7 +333,7 @@ async function resolve(pathname) {
       canonical,
       type: 'product',
       price,
-      ld: [productLd, crumbs([['Home', '/'], [CATEGORY_LABEL[catSlug] || 'Jewellery', `/${catSlug}`], [label, canonical]])],
+      ld: [...withOffers(productLd), crumbs([['Home', '/'], [CATEGORY_LABEL[catSlug] || 'Jewellery', `/${catSlug}`], [label, canonical]])],
     });
   }
 
@@ -364,7 +368,7 @@ async function resolve(pathname) {
       canonical,
       type: 'product',
       price,
-      ld: [ld, crumbs([['Home', '/'], ['Watches', '/watches'], ...(brandPath !== '/watches' ? [[brand, brandPath]] : []), [name, canonical]])],
+      ld: [...withOffers(ld), crumbs([['Home', '/'], ['Watches', '/watches'], ...(brandPath !== '/watches' ? [[brand, brandPath]] : []), [name, canonical]])],
     });
   }
 
@@ -415,7 +419,7 @@ async function resolve(pathname) {
       canonical,
       type: 'product',
       price: low,
-      ld: [ld, crumbs([['Home', '/'], ['Wedding Rings', '/wedding-rings'], [name, canonical]])],
+      ld: [...withOffers(ld), crumbs([['Home', '/'], ['Wedding Rings', '/wedding-rings'], [name, canonical]])],
     });
   }
 
