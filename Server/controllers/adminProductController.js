@@ -998,14 +998,19 @@ const patchProductVideo = async (req, res) => {
   }
 };
 
-// Patch a single product image's metadata (metal_id, sort_order, is_primary, alt_text).
+// Patch a single product image's metadata (metal_id, sort_order, is_primary, alt_text, diamond size).
 const patchProductImage = async (req, res) => {
   try {
-    const { ProductImage } = getModelInstance();
+    const { ProductImage, ProductDiamondSizes } = getModelInstance();
     const { id, imageId } = req.params;
     const img = await ProductImage.findOne({ where: { id: imageId, product_id: id } });
     if (!img) return res.status(404).json({ success: false, message: 'Image not found for this product' });
-    const allowed = ['metal_id', 'sort_order', 'is_primary', 'alt_text', 'is_metal_preview'];
+    // A diamond size can only be one this product offers.
+    if (req.body.diamond_size_id && ProductDiamondSizes) {
+      const offered = await ProductDiamondSizes.findOne({ where: { product_id: id, diamond_size_id: req.body.diamond_size_id } });
+      if (!offered) return res.status(400).json({ success: false, message: 'This product does not offer that diamond size' });
+    }
+    const allowed = ['metal_id', 'sort_order', 'is_primary', 'alt_text', 'is_metal_preview', 'diamond_size_id', 'is_diamond_size_preview'];
     const patch = {};
     for (const k of allowed) if (k in req.body) patch[k] = req.body[k];
     await img.update(patch);
