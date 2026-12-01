@@ -645,6 +645,8 @@ const ProductDetail = () => {
     if (chosen.length === 0 && selectedDiamondSizeId)
       chosen = stills.filter(img => img.diamond_size_id === selectedDiamondSizeId);        // this size, any metal
     if (chosen.length === 0 && selectedMetalId)
+      chosen = stills.filter(img => img.metal_id === selectedMetalId && !img.diamond_size_id); // this metal, general photos
+    if (chosen.length === 0 && selectedMetalId)
       chosen = stills.filter(img => img.metal_id === selectedMetalId);                     // this metal, any size
     if (chosen.length === 0) {
       const firstMetalId = stills.find(img => img.metal_id)?.metal_id;                     // first metal that has photos
