@@ -122,7 +122,8 @@ const AppRoutes = () => {
       <Route path="/wedding" element={<WeddingRings />} />
       <Route path="/earrings" element={<JewelleryListing category="earrings" />} />
       <Route path="/pendants" element={<JewelleryListing category="pendants" />} />
-      <Route path="/necklaces" element={<JewelleryListing category="necklaces" />} />
+      {/* Every necklace is a pendant: one page (/pendants). Product pages stay at /necklaces/:productId. */}
+      <Route path="/necklaces" element={<Navigate to="/pendants" replace />} />
       <Route path="/bracelets" element={<JewelleryListing category="bracelets" />} />
 
       {/* Watches */}

@@ -138,7 +138,7 @@ export const SERVICES: ServicesContent = {
         { "heading": "Caring for pearls", "paras": ["Pearls should be protected from perfumes, hairsprays, cosmetics and household chemicals. Wipe pearls gently with a soft cloth after wearing and store them separately to help preserve their lustre."] }
       ],
       "subject": "repairs",
-      "related": [["Jewellery care guide", "/jewellery-care"], ["Gemstone guide", "/gemstone-guide"], ["Necklaces", "/necklaces"]]
+      "related": [["Jewellery care guide", "/jewellery-care"], ["Gemstone guide", "/gemstone-guide"], ["Pendants", "/pendants"]]
     }
   ]
 };

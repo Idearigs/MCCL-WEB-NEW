@@ -119,7 +119,8 @@ const CATS: Record<string, CatDef> = {
     },
   },
 };
-const ORDER = ["earrings", "pendants", "necklaces", "bracelets"];
+// Necklaces is not a tab: every piece in that category is a pendant, so /necklaces goes to /pendants.
+const ORDER = ["earrings", "pendants", "bracelets"];
 
 const money = (n: number) => "£" + Math.round(n).toLocaleString("en-GB");
 

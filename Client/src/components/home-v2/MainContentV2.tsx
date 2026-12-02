@@ -121,7 +121,7 @@ const roundPrice = (n?: number) => (n ? "£" + Math.round(n).toLocaleString("en-
 const CATS = [
   { to: "/rings", label: "Rings", meta: "Engagement & more", img: "/images/cat-rings.jpeg" },
   { to: "/earrings", label: "Earrings", meta: "Studs to drops", img: "/images/cat-earrings.jpeg" },
-  { to: "/necklaces", label: "Necklaces", meta: "Pendants & chains", img: "/images/cat-necklaces.jpeg" },
+  { to: "/pendants", label: "Pendants", meta: "Diamond & gemstone", img: "/images/cat-necklaces.jpeg" },
   { to: "/bracelets", label: "Bracelets", meta: "Tennis & bangles", img: "/images/cat-bracelets.jpeg" },
 ];
 const eyebrow: React.CSSProperties = { fontSize: 12, letterSpacing: "0.2em", textTransform: "uppercase", color: T.text };

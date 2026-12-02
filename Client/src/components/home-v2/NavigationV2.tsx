@@ -196,7 +196,7 @@ const NAV_ITEMS = [
   { key: "jewellery", label: "Jewellery", to: "/jewellery", hasMenu: true },
   { key: "pendants", label: "Pendants", to: "/pendants", hasMenu: false },
   { key: "bracelets", label: "Bracelets", to: "/bracelets", hasMenu: false },
-  { key: "necklaces", label: "Necklaces", to: "/necklaces", hasMenu: false },
+  { key: "earrings", label: "Earrings", to: "/earrings", hasMenu: false },
   { key: "watches", label: "Watches", to: "/watches", hasMenu: true },
   { key: "bespoke", label: "Bespoke", to: "/bespoke-design", hasMenu: false },
   { key: "story", label: "Our story", to: "/our-story", hasMenu: false },
@@ -393,9 +393,9 @@ const NavigationV2 = ({ solid: forceSolid = false }: { solid?: boolean }): JSX.E
             shopAll: { label: "Shop all earrings", to: "/earrings" },
           },
           {
-            title: "Necklaces", titleTo: "/necklaces",
-            links: necklaceTypes.map(t => ({ label: t.name, to: `/necklaces?type=${enc(t.name)}` })),
-            shopAll: { label: "Shop all necklaces", to: "/necklaces" },
+            title: "Pendants", titleTo: "/pendants",
+            links: necklaceTypes.map(t => ({ label: t.name, to: `/pendants?type=${enc(t.name)}` })),
+            shopAll: { label: "Shop all pendants", to: "/pendants" },
           },
           {
             title: "Bracelets", titleTo: "/bracelets",

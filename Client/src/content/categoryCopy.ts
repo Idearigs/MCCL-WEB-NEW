@@ -43,10 +43,10 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
       "Many pieces are **ready to ship** from our Beeston showroom with **free insured UK delivery**, a 30-day return on ready-to-ship items and a 1-year warranty. Earrings make a lovely gift; if you would like help choosing, we are always happy to advise in the shop or over the phone.",
       "Caring for your earrings is simple: our jewellery care guide explains how to keep diamonds bright and gold polished."
     ],
-    "links": [["Jewellery care", "/jewellery-care"], ["Gemstone guide", "/gemstone-guide"], ["Necklaces and pendants", "/necklaces"], ["Contact us", "/contact"]]
+    "links": [["Jewellery care", "/jewellery-care"], ["Gemstone guide", "/gemstone-guide"], ["Pendants", "/pendants"], ["Contact us", "/contact"]]
   },
-  "/necklaces": {
-    "heading": "Necklaces and pendants",
+  "/pendants": {
+    "heading": "Diamond and gemstone pendants",
     "paras": [
       "Our pendants range from **simple diamond solitaires to halo designs and gemstone pendants** set with sapphires, rubies and emeralds, in white, yellow and rose gold.",
       "Ready-to-ship pieces are in our Beeston showroom now, with free insured UK delivery and a 1-year warranty. A pendant is often the perfect match for a pair of earrings. If you would like something unique, we can **design a pendant around a stone you choose**, or one you already own.",
@@ -70,7 +70,7 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
       "Every piece is checked and finished in our own workshop on The Square in Beeston, Nottingham, and comes with free insured UK delivery and a 1-year warranty. Ready-to-ship pieces can be returned within 30 days.",
       "If you cannot find exactly what you are looking for, we can **design and make it for you**, or remake a piece you already own into something new."
     ],
-    "links": [["Earrings", "/earrings"], ["Necklaces and pendants", "/necklaces"], ["Bracelets", "/bracelets"], ["Bespoke design", "/bespoke-design"]]
+    "links": [["Earrings", "/earrings"], ["Pendants", "/pendants"], ["Bracelets", "/bracelets"], ["Bespoke design", "/bespoke-design"]]
   },
   "/watches": {
     "heading": "Watches from Roamer, Briston and Festina",
