@@ -90,6 +90,12 @@ const METAL_BASE_LABELS: Record<string, string> = {
   'rose-gold': 'Rose Gold',
   'platinum': 'Platinum',
 };
+// Global colour metal ids: product photos tagged with these follow the chosen gold colour.
+const VARIANT_COLOUR_METAL_ID: Record<string, string> = {
+  white: '99297e85-1558-40e3-9e32-be59384da430',
+  yellow: '39b04f2f-1d7f-442a-b1f6-dc355c7b5976',
+  rose: '15d201d9-089b-43d8-9306-85f61971ae44',
+};
 
 const ringSizes = [
   { value: 'A', label: 'UK Size A (US 0, EU 37.5)' },
@@ -915,7 +921,21 @@ const ProductDetail = () => {
     const v = priceVariants.find((x: any) => x.metal_type === karat && (x.gemstone_type || '') === stone);
     return v ? parseFloat(v.price) : null;
   };
-  const variantMetalLabel = selectedVariant ? `${variantKarat} ${variantColour}`.trim() : '';
+  // Platinum has no gold colour: it is labelled on its own and shows the white photos.
+  const variantIsPlatinum = /platinum/i.test(variantKarat);
+  const variantMetalLabel = selectedVariant ? (variantIsPlatinum ? 'Platinum' : `${variantKarat} ${variantColour}`.trim()) : '';
+
+  // Priced options with colour photos (yellow / white / rose renders tagged with the
+  // global colour metal ids): the gallery follows the chosen gold colour. Products whose
+  // photos carry no colour tag (e.g. the bespoke bracelets) are left untouched.
+  useEffect(() => {
+    if (!priceVariants.length) return;
+    const imgs = productData?.images || [];
+    const colour = variantIsPlatinum ? 'white' : (variantColour.split(' ')[0] || '').toLowerCase();
+    const id = VARIANT_COLOUR_METAL_ID[colour];
+    if (id && id !== selectedMetal && imgs.some((img: any) => img.metal_id === id)) setSelectedMetal(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variantColour, variantIsPlatinum, productData]);
 
   // Calculate total price = mount price + diamond price
   const calculateTotalPrice = () => {
@@ -1752,9 +1772,11 @@ const ProductDetail = () => {
             {priceVariants.length > 0 && (
               <section className="pd-line">
                 {lineHead('Metal', variantMetalLabel)}
-                <div className="pd-tray" role="radiogroup" aria-label="Gold colour">
-                  {['Yellow gold', 'White gold', 'Rose gold'].map(c => medal(c, 'vcolour', variantColour === c, () => setVariantColour(c), c, undefined, c.startsWith('Yellow') ? SW.yellow : c.startsWith('Rose') ? SW.rose : SW.white, c.split(' ')[0]))}
-                </div>
+                {!variantIsPlatinum && (
+                  <div className="pd-tray" role="radiogroup" aria-label="Gold colour">
+                    {['Yellow gold', 'White gold', 'Rose gold'].map(c => medal(c, 'vcolour', variantColour === c, () => setVariantColour(c), c, undefined, c.startsWith('Yellow') ? SW.yellow : c.startsWith('Rose') ? SW.rose : SW.white, c.split(' ')[0]))}
+                  </div>
+                )}
                 {variantKarats.length > 1 && (
                   <div className="pd-words" role="radiogroup" aria-label="Gold carat">
                     {variantKarats.map(k => {
