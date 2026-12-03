@@ -745,8 +745,17 @@ const ProductDetail = () => {
     try {
       const results = await Promise.all(clarities.map(async (cl) => {
         try {
+          // Same refinements as the main price (fetchNivodaPrice), so the server prices
+          // both from the same fitted grade grid and the "+£" steps match the total.
           const params = new URLSearchParams({ carat: selectedCarat, clarity: cl, color: selectedColour, stoneType: selectedStoneType });
+          if (selectedCut) params.set('cut', selectedCut);
           if (shapeName) params.set('shape', shapeName);
+          if (selectedPolish) params.set('polish', selectedPolish);
+          if (selectedSymmetry) params.set('symmetry', selectedSymmetry);
+          if (selectedFluorescence) params.set('fluorescence', selectedFluorescence);
+          const certs = config?.certificateOptions || [];
+          if (selectedCertificate) params.set('certificate', selectedCertificate);
+          else if (certs.length) params.set('certificate', certs.join(','));
           const r = await fetch(`${API_BASE_URL}/nivoda/diamonds/price-suggestions?${params}`);
           const d = await r.json();
           return [cl, d?.data?.prices?.avg || 0] as [string, number];
@@ -756,7 +765,7 @@ const ProductDetail = () => {
       results.forEach(([cl, avg]) => { if (avg > 0) map[cl] = avg; });
       setClarityPrices(map);
     } catch { /* ignore */ }
-  }, [productData, selectedCarat, selectedColour, selectedStoneType]);
+  }, [productData, selectedCarat, selectedColour, selectedStoneType, selectedCut, selectedPolish, selectedSymmetry, selectedFluorescence, selectedCertificate]);
   useEffect(() => { fetchClarityDeltas(); }, [fetchClarityDeltas]);
 
   // Single source of truth for the gallery: the IMAGE metal always follows the selected

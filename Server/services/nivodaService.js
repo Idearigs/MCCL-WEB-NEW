@@ -79,7 +79,17 @@ class NivodaService {
     const cacheKey = `nivoda:diamonds:${JSON.stringify(filters)}`;
     const cached = await cache.get(cacheKey);
     if (cached) return cached;
+    // Identical searches already on their way to Nivoda share one request (the product
+    // page prices a whole colour × clarity grid at once, from several requests).
+    if (!this.inflight) this.inflight = new Map();
+    if (this.inflight.has(cacheKey)) return this.inflight.get(cacheKey);
+    const pending = this.searchDiamondsLive(filters, cacheKey, email, password)
+      .finally(() => this.inflight.delete(cacheKey));
+    this.inflight.set(cacheKey, pending);
+    return pending;
+  }
 
+  async searchDiamondsLive(filters, cacheKey, email = STAGING_EMAIL, password = STAGING_PASSWORD) {
     try {
       const colorArray   = filters.color?.length   ? filters.color.map(c => c.toUpperCase()).join(',')   : 'D,E,F,G,H,I';
       const clarityArray = filters.clarity?.length  ? filters.clarity.map(c => c.toUpperCase()).join(',') : 'VS1,VS2,VVS1,VVS2,IF';
