@@ -7,6 +7,7 @@ import InStockTag from "../components/home-v2/InStockTag";
 import API_BASE_URL, { getMediaUrl } from "../config/api";
 import { useFavorites } from "../contexts/FavoritesContext";
 import { LISTING_CSS, GROUND, TILE, PAGE_X } from "../components/home-v2/listingShared";
+import { useListingRestored, useScrollRestore, fetchListingJson } from "../hooks/useListingState";
 
 /**
  * Jewellery — /jewellery. Redesigned Nov 2026 as the doorway to the jewellery pages rather
@@ -38,13 +39,15 @@ const JewelleryAllV2 = (): JSX.Element => {
   const [loading, setLoading] = useState(true);
   const { isFavorite, toggleFavorite } = useFavorites();
 
-  useEffect(() => { document.body.style.background = GROUND; window.scrollTo(0, 0); }, []);
+  const restored = useListingRestored();
+  useEffect(() => { document.body.style.background = GROUND; }, []);
   useEffect(() => {
     Promise.all(CATS.map(c =>
-      fetch(`${API_BASE_URL}/products?category=${c.slug}&sort=sort_order&order=asc&limit=1000`)
-        .then(r => r.json()).then(d => [c.slug, (d.success ? d.data.products : []) as Product[]] as const).catch(() => [c.slug, [] as Product[]] as const)
+      fetchListingJson(`${API_BASE_URL}/products?category=${c.slug}&sort=sort_order&order=asc&limit=1000`, restored).then(d => [c.slug, (d.success ? d.data.products : []) as Product[]] as const).catch(() => [c.slug, [] as Product[]] as const)
     )).then(res => setLists(Object.fromEntries(res) as Record<Slug, Product[]>)).finally(() => setLoading(false));
   }, []);
+  // Opens at the top; Back from a piece returns to the same shelf once the pieces are in (hooks/useListingState.ts).
+  useScrollRestore(!loading);
 
   const catParam = searchParams.get("cat") === "Necklaces" ? "Pendants" : searchParams.get("cat");
   const old = CATS.find(c => c.label === catParam);

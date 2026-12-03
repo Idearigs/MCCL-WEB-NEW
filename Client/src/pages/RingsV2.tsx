@@ -8,6 +8,7 @@ import InStockTag from "../components/home-v2/InStockTag";
 import API_BASE_URL, { getMediaUrl } from "../config/api";
 import { useFavorites } from "../contexts/FavoritesContext";
 import { LISTING_CSS, GROUND, TILE, PAGE_SIZE, PAGE_X, BAR_TOP_CSS, M_BAR_TOP_CSS, Chev, XICON, PillTick, useFilterPanel } from "../components/home-v2/listingShared";
+import { useListingState, useListingRestored, useChangeEffect, useScrollRestore, fetchListingJson } from "../hooks/useListingState";
 
 /**
  * All rings listing, restyled in Nov 2026 to match the engagement rings listing (centred
@@ -67,15 +68,19 @@ const RingsV2 = (): JSX.Element => {
   // metal id → name, so cards can default their thumbnail to the White Gold colourway
   const [metalNameById, setMetalNameById] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [facetsLoading, setFacetsLoading] = useState(true);
   const [opts, setOpts] = useState<Record<GroupKey, string[]>>({ availability: [LIVE, ORDER], category: [], style: [], gem: [], metal: [], collection: [] });
 
-  const [sel, setSel] = useState<Record<GroupKey, string[]>>({ availability: [], category: [], style: [], gem: [], metal: [], collection: [] });
-  const [maxPrice, setMaxPrice] = useState(12000);
-  const [sort, setSort] = useState("featured");
-  const [open, setOpen] = useState<Record<GroupKey, boolean>>({ availability: true, category: true, style: true, gem: false, metal: false, collection: false });
+  // Filters, sort, products shown and each card's gold colour are kept for this visit, so Back
+  // from a ring brings them back (hooks/useListingState.ts).
+  const restored = useListingRestored();
+  const [sel, setSel] = useListingState<Record<GroupKey, string[]>>("sel", { availability: [], category: [], style: [], gem: [], metal: [], collection: [] });
+  const [maxPrice, setMaxPrice] = useListingState("maxPrice", 12000);
+  const [sort, setSort] = useListingState("sort", "featured");
+  const [open, setOpen] = useListingState<Record<GroupKey, boolean>>("open", { availability: true, category: true, style: true, gem: false, metal: false, collection: false });
   const [panel, setPanel] = useState<PanelKey | null>(null); // which filter panel is open on a laptop
-  const [cardMetal, setCardMetal] = useState<Record<string, string>>({}); // gold colour picked on each card
-  const [shown, setShown] = useState(PAGE_SIZE);     // how many results are on screen
+  const [cardMetal, setCardMetal] = useListingState<Record<string, string>>("cardMetal", {}); // gold colour picked on each card
+  const [shown, setShown] = useListingState("shown", PAGE_SIZE); // how many results are on screen
   const { isFavorite, toggleFavorite } = useFavorites();
   const [sheet, setSheet] = useState(false);       // mobile filter sheet
   const [sortSheet, setSortSheet] = useState(false); // mobile sort sheet
@@ -90,7 +95,9 @@ const RingsV2 = (): JSX.Element => {
   // Seed a filter from the URL (nav mega-menu links pass ?ringType=/?metal= etc.).
   // "all" (the menu's "Shop all" links) ticks every option in that group and clears the
   // others, so the page shows the whole range with that group's choices visible.
+  // Not on a return visit: the customer's own choices (perhaps with the seed removed) come back instead.
   useEffect(() => {
+    if (restored) return;
     const params: [string, GroupKey][] = [["ringType", "style"], ["gemstone", "gem"], ["metal", "metal"], ["collection", "collection"]];
     const seed: Partial<Record<GroupKey, string[]>> = {};
     let shopAll = false;
@@ -101,12 +108,12 @@ const RingsV2 = (): JSX.Element => {
     }
     const av = searchParams.get("availability"); if (av === "live") seed.availability = [LIVE]; if (av === "order") seed.availability = [ORDER];
     if (!Object.keys(seed).length) return;
-    setSel(s => shopAll ? { style: [], gem: [], metal: [], collection: [], ...seed } : { ...s, ...seed });
-  }, [searchParams, opts]);
+    setSel(s => shopAll ? { availability: [], category: [], style: [], gem: [], metal: [], collection: [], ...seed } : { ...s, ...seed });
+  }, [searchParams, opts, restored]);
 
   // Reference facets
   useEffect(() => {
-    const grab = (path: string) => fetch(`${API_BASE_URL}/${path}`).then(r => r.json()).then(d => Array.isArray(d) ? d : []).catch(() => []);
+    const grab = (path: string) => fetchListingJson(`${API_BASE_URL}/${path}`, restored).then(d => Array.isArray(d) ? d : []).catch(() => []);
     Promise.all([grab("filters/ring-types"), grab("filters/gemstones"), grab("filters/metals"), grab("filters/collections")])
       .then(([styles, gems, metals, collections]: Ref[][]) => {
         setOpts(o => ({
@@ -117,14 +124,14 @@ const RingsV2 = (): JSX.Element => {
           collection: collections.map(x => x.name),
         }));
         setMetalNameById(Object.fromEntries(metals.map((m: any) => [m.id, m.name])));
-      });
+      })
+      .finally(() => setFacetsLoading(false));
   }, []);
 
   // Full catalogue (client-side filtering → live counts)
   useEffect(() => {
     setLoading(true);
-    fetch(`${API_BASE_URL}/products?category=rings&sort=sort_order&order=asc&limit=1000`)
-      .then(r => r.json())
+    fetchListingJson(`${API_BASE_URL}/products?category=rings&sort=sort_order&order=asc&limit=1000`, restored)
       .then(d => {
         if (!d.success) return;
         const list: Product[] = d.data.products || [];
@@ -182,7 +189,10 @@ const RingsV2 = (): JSX.Element => {
   }, [rows, sel, maxPrice, sort]);
 
   // A new filter or sort starts again from the first rows.
-  useEffect(() => { setShown(PAGE_SIZE); }, [sel, maxPrice, sort]);
+  useChangeEffect(() => { setShown(PAGE_SIZE); }, [sel, maxPrice, sort]);
+
+  // Back from a ring: return to the same place once the rings (and the filter names) are in.
+  useScrollRestore(!loading && !facetsLoading);
 
   const { barRef, mainRef, toResults } = useFilterPanel(!!panel, () => setPanel(null));
   const toggle = (key: GroupKey, val: string) => {

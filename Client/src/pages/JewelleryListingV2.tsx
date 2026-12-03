@@ -7,6 +7,7 @@ import InStockTag from "../components/home-v2/InStockTag";
 import API_BASE_URL, { getMediaUrl } from "../config/api";
 import { useFavorites } from "../contexts/FavoritesContext";
 import { LISTING_CSS, GROUND, TILE, PAGE_SIZE, PAGE_X, BAR_TOP_CSS, M_BAR_TOP_CSS, Chev, XICON, PillTick, useFilterPanel } from "../components/home-v2/listingShared";
+import { useListingState, useListingRestored, useChangeEffect, useScrollRestore, fetchListingJson } from "../hooks/useListingState";
 
 /**
  * Jewellery listing — v2, one template for Earrings / Necklaces / Bracelets
@@ -167,24 +168,20 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
     { key: "detail", title: cat.detailTitle, options: cat.detailOptions },
   ], [cat]);
 
+  // Filters, sort and products shown are kept for this visit, so Back from a piece brings them
+  // back (hooks/useListingState.ts). Each visit, and so each category, starts its own set: the
+  // route is wrapped in <ListingVisit>, so filters never carry from one category to another.
   const NONE: Record<Key, string[]> = { availability: [], style: [], metal: [], stone: [], detail: [] };
-  const [sel, setSel] = useState<Record<Key, string[]>>(NONE);
-  const [maxPrice, setMaxPrice] = useState(PRICE_MAX);
-  const [sort, setSort] = useState("featured");
-  const [open, setOpen] = useState<Record<Key, boolean>>({ availability: true, style: true, metal: false, stone: false, detail: false });
+  const restored = useListingRestored();
+  const [sel, setSel] = useListingState<Record<Key, string[]>>("sel", NONE);
+  const [maxPrice, setMaxPrice] = useListingState("maxPrice", PRICE_MAX);
+  const [sort, setSort] = useListingState("sort", "featured");
+  const [open, setOpen] = useListingState<Record<Key, boolean>>("open", { availability: true, style: true, metal: false, stone: false, detail: false });
   const [panel, setPanel] = useState<PanelKey | null>(null); // which filter panel is open on a laptop
-  const [shown, setShown] = useState(PAGE_SIZE);             // how many results are on screen
+  const [shown, setShown] = useListingState("shown", PAGE_SIZE); // how many results are on screen
   const { isFavorite, toggleFavorite } = useFavorites();
   const [sheet, setSheet] = useState(false);
   const [sortSheet, setSortSheet] = useState(false);
-
-  // Reset filters/sort when the category changes (filters don't carry across)
-  useEffect(() => {
-    setSel(NONE); setMaxPrice(PRICE_MAX); setSort("featured"); setPanel(null);
-    setOpen({ availability: true, style: true, metal: false, stone: false, detail: false });
-    window.scrollTo(0, 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category]);
 
   useEffect(() => {
     const lock = sheet || sortSheet; document.body.style.overflow = lock ? "hidden" : "";
@@ -193,16 +190,17 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
 
   useEffect(() => {
     setLoading(true);
-    fetch(`${API_BASE_URL}/products?category=${cat.slug}&sort=sort_order&order=asc&limit=1000`)
-      .then(r => r.json())
+    fetchListingJson(`${API_BASE_URL}/products?category=${cat.slug}&sort=sort_order&order=asc&limit=1000`, restored)
       .then(d => { if (d.success) setProducts((d.data.products || []).filter((p: Product) => !cat.only || cat.only.test(p.name || ""))); })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [cat]);
 
+  // ?style= from a link ticks that style (not on a return visit, where the customer's own choices come back).
   useEffect(() => {
+    if (restored) return;
     const style = searchParams.get("style"); if (style) setSel(s => ({ ...s, style: [style] }));
-  }, [searchParams]);
+  }, [searchParams, restored]);
 
   const rows = useMemo(() => products.map(p => {
     const name = p.name || "";
@@ -242,7 +240,10 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
   }, [rows, sel, maxPrice, sort]);
 
   // A new filter or sort starts again from the first rows.
-  useEffect(() => { setShown(PAGE_SIZE); }, [sel, maxPrice, sort, category]);
+  useChangeEffect(() => { setShown(PAGE_SIZE); }, [sel, maxPrice, sort]);
+
+  // Back from a piece: return to the same place once the pieces are in.
+  useScrollRestore(!loading);
 
   const { barRef, mainRef, toResults } = useFilterPanel(!!panel, () => setPanel(null));
   const toggle = (k: Key, v: string) => { setSel(s => ({ ...s, [k]: s[k].includes(v) ? s[k].filter(x => x !== v) : [...s[k], v] })); toResults(); };

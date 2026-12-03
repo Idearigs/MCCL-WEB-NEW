@@ -6,6 +6,7 @@ import { T, FONT_DISPLAY, FONT_BODY } from "../components/home-v2/tokens";
 import API_BASE_URL from "../config/api";
 import { weddingVariant } from "../components/home-v2/WeddingImg";
 import { LISTING_CSS, GROUND, TILE, PAGE_SIZE, PAGE_X, Chev, XICON } from "../components/home-v2/listingShared";
+import { useListingState, useListingRestored, useScrollRestore, fetchListingJson } from "../hooks/useListingState";
 
 /**
  * Wedding rings — configurator listing, wired to the Allied Gold catalogue
@@ -82,13 +83,16 @@ const WeddingListingV2 = (): JSX.Element => {
   const [designs, setDesigns] = useState<ApiDesign[]>([]);
   const [labels, setLabels] = useState<Record<string, Record<string, string>>>({});
   const [loading, setLoading] = useState(true);
-  const [colourway, setColourway] = useState<CW>("W");
-  const [cardPick, setCardPick] = useState<Record<string, CW>>({});
-  const [sel, setSel] = useState<Record<string, string[]>>({});
-  const [sort, setSort] = useState("featured");
-  const [shown, setShown] = useState(PAGE_SIZE);
+  // Filters, sort, designs shown and the gold colour choices are kept for this visit, so Back
+  // from a ring brings them back (hooks/useListingState.ts).
+  const restored = useListingRestored();
+  const [colourway, setColourway] = useListingState<CW>("colourway", "W");
+  const [cardPick, setCardPick] = useListingState<Record<string, CW>>("cardPick", {});
+  const [sel, setSel] = useListingState<Record<string, string[]>>("sel", {});
+  const [sort, setSort] = useListingState("sort", "featured");
+  const [shown, setShown] = useListingState("shown", PAGE_SIZE);
   const [panel, setPanel] = useState<string | null>(null);
-  const [open, setOpen] = useState<Record<string, boolean>>({ category: true });
+  const [open, setOpen] = useListingState<Record<string, boolean>>("open", { category: true });
   const [saved, setSaved] = useState<string[]>([]);
   const [sheet, setSheet] = useState(false);
   const [sortSheet, setSortSheet] = useState(false);
@@ -97,8 +101,7 @@ const WeddingListingV2 = (): JSX.Element => {
 
   useEffect(() => {
     let alive = true;
-    fetch(`${API_BASE_URL}/wedding/designs`)
-      .then(r => r.json())
+    fetchListingJson(`${API_BASE_URL}/wedding/designs`, restored)
       // Cluster (engagement-style) rings are never listed among wedding bands.
       .then(d => { if (alive && d.success) { setDesigns((d.designs || []).filter((x: ApiDesign) => x.category !== "Cluster")); setLabels(d.labels || {}); } })
       .catch(() => {})
@@ -109,9 +112,11 @@ const WeddingListingV2 = (): JSX.Element => {
   // Apply filters passed in the URL (e.g. from the nav: /wedding?category=Classic
   // or /wedding?metal=PT). Values may be comma-separated. Re-applied whenever the
   // query string changes (a new nav link), but NOT on in-page filter toggles,
-  // which never touch the URL — guarded by the last-applied search ref.
+  // which never touch the URL — guarded by the last-applied search ref. Not on a
+  // return visit either: the customer's own choices come back instead.
   const appliedSearch = useRef<string | null>(null);
   useEffect(() => {
+    if (restored) return;
     if (appliedSearch.current === location.search) return;
     appliedSearch.current = location.search;
     const params = new URLSearchParams(location.search);
@@ -121,21 +126,10 @@ const WeddingListingV2 = (): JSX.Element => {
       if (raw) next[dim] = raw.split(",").map(s => s.trim()).filter(Boolean);
     });
     if (Object.keys(next).length) { setSel(next); setShown(PAGE_SIZE); }
-  }, [location.search]);
+  }, [location.search, restored]);
 
-  // Position restore
-  const restored = useRef(false);
-  useEffect(() => {
-    if (restored.current || loading) return;
-    restored.current = true;
-    try {
-      const y = Number(sessionStorage.getItem("mcc-wr-scroll"));
-      const sh = Number(sessionStorage.getItem("mcc-wr-shown"));
-      sessionStorage.removeItem("mcc-wr-scroll"); sessionStorage.removeItem("mcc-wr-shown");
-      if (sh > PAGE_SIZE) setShown(sh);
-      if (y > 0) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y)));
-    } catch { /* ignore */ }
-  }, [loading]);
+  // Back from a ring: return to the same place once the designs are in.
+  useScrollRestore(!loading);
 
   useEffect(() => { const lock = sheet || sortSheet; document.body.style.overflow = lock ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [sheet, sortSheet]);
 
@@ -228,7 +222,6 @@ const WeddingListingV2 = (): JSX.Element => {
   const countFor = (dim: string, v: string) => new Set(designs.filter(d => passes(d, { ...sel, [dim]: [v] })).map(d => d.collection || d.name)).size;
   const optsFor = (dim: string) => valuesFor(dim).map(v => ({ v, n: countFor(dim, v) })).filter(o => o.n > 0 || (sel[dim] || []).includes(o.v));
   const sortLabel = SORTS.find(o => o.value === sort)?.label || "Featured";
-  const rememberScroll = () => { try { sessionStorage.setItem("mcc-wr-scroll", String(window.scrollY)); sessionStorage.setItem("mcc-wr-shown", String(shown)); } catch { /* ignore */ } };
   const pickAll = (w: CW) => { setColourway(w); setCardPick({}); };
 
   const option = (dim: string, o: { v: string; n: number }, big: boolean) => {
@@ -419,7 +412,7 @@ const WeddingListingV2 = (): JSX.Element => {
                   const ways = COLOURWAYS.filter(c => d.colourways.includes(c.id) && d.hero[c.id as CW]);
                   return (
                     <div key={d.id} className="erv2-card" style={{ position: "relative" }}>
-                      <Link to={href} onClick={rememberScroll} style={{ display: "block" }}>
+                      <Link to={href} style={{ display: "block" }}>
                         <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: TILE, overflow: "hidden" }}>
                           {img
                             ? <img key={img} src={img} alt={`${d.name} wedding ring in ${COLOURWAYS.find(c => c.id === way)?.label.toLowerCase()} gold`} className="erv2-blend erv2-main-img" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />
