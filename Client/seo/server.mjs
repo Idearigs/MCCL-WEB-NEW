@@ -190,6 +190,9 @@ const MOVED_PAGES = {
   // WITHDRAWN_DESIGNS in Server/controllers/weddingCatalogueController.js.
   '/wedding-rings/dc301': '/wedding-rings', '/wedding-rings/m141': '/wedding-rings', '/wedding-rings/dc149': '/wedding-rings',
   '/wedding/dc301': '/wedding-rings', '/wedding/m141': '/wedding-rings', '/wedding/dc149': '/wedding-rings',
+  // 1505268 renamed from the misspelt "Appetite" to "Apatite" (client tracker, Dec 2026).
+  '/earrings/appetite-diamond-stud-cluster-earrings-in-9ct-yellow-gold': '/earrings/apatite-diamond-stud-cluster-earrings-in-9ct-yellow-gold',
+  '/jewellery/appetite-diamond-stud-cluster-earrings-in-9ct-yellow-gold': '/earrings/apatite-diamond-stud-cluster-earrings-in-9ct-yellow-gold',
 };
 // Real pages that shouldn't appear in search (account, basket, legacy duplicates).
 const NOINDEX = /^\/(cart|checkout|thank-you|account|orders|favorites|verify-email|auth|admin|secure-viewing|products|product|diamonds)(\/|$)/;
