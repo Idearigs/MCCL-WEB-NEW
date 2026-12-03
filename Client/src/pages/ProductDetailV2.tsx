@@ -217,6 +217,9 @@ const parseDescription = (text: string | undefined, productName?: string): { tag
   return out;
 };
 
+// The owner's wording for the earrings returns rule (also on /returns and at checkout).
+const EARRING_RETURNS = 'For hygiene reasons, earrings cannot be returned once the hygiene seal has been broken, unless they are faulty or not as described. Your statutory rights are unaffected.';
+
 const PD_X = 'clamp(20px, 4vw, 64px)';
 const PD_CSS = `
   .pd a { color: inherit; text-decoration: none; }
@@ -268,6 +271,7 @@ const PD_CSS = `
   .pd-save:hover { opacity: 0.55; }
   .pd-tagline { margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: ${T.textMuted}; }
   .pd-priceline { margin-top: 18px; }
+  .pd-chain { display: block; margin-top: 6px; font-size: 12.5px; letter-spacing: 0.06em; color: ${T.textMuted}; }
   .pd-price { font-family: ${FONT_BODY}; font-size: 20px; letter-spacing: 0.04em; line-height: 1.2; color: ${T.text}; font-variant-numeric: tabular-nums lining-nums; }
   .pd-bar-price { font-family: ${FONT_DISPLAY}; font-size: 30px; line-height: 1; color: ${T.text}; font-variant-numeric: tabular-nums lining-nums; }
   .pd-bar-price small { margin-left: 10px; font-family: ${FONT_BODY}; font-size: 12px; color: ${T.textMuted}; }
@@ -1654,6 +1658,10 @@ const ProductDetail = () => {
   const story = parseDescription(productData.description, productData.name);
   // A stock piece: one finished piece on the shelf, nothing to configure. The page then shows
   // what it is (a few facts from its own specification) where a made-to-order piece shows choices.
+  // Earrings: no 30-day return once the hygiene seal is broken (client tracker, Dec 2026).
+  const isEarring = (productData.category?.slug || '').toLowerCase() === 'earrings';
+  // Pendants live in the necklaces category; their price never includes a chain (client tracker, Dec 2026).
+  const isPendant = ['necklaces', 'pendants'].includes((productData.category?.slug || '').toLowerCase()) || /pendant/i.test(productData.name || '');
   const isStock = !!productData.is_live_stock && !productData.nivoda_enabled && priceVariants.length === 0 && purchasableMetals.length === 0 && (productData.available_metals || []).length === 0;
   const stockFacts: [string, string][] = (() => {
     if (!isStock) return [];
@@ -1725,7 +1733,7 @@ const ProductDetail = () => {
         {/* Buy column */}
         <div className="pd-buy"><div className="pd-buy-in">
         <nav className="pd-crumb" aria-label="Breadcrumb">
-          <Link to="/">Home</Link><span>/</span><Link to={`/${productData.category?.slug || 'engagement-rings'}`}>{productData.category?.name || 'Engagement rings'}</Link><span>/</span><span style={{ color: T.text }}>{productData.name}</span>
+          <Link to="/">Home</Link><span>/</span><Link to={isPendant ? '/pendants' : `/${productData.category?.slug || 'engagement-rings'}`}>{isPendant ? 'Pendants' : (productData.category?.name || 'Engagement rings')}</Link><span>/</span><span style={{ color: T.text }}>{productData.name}</span>
         </nav>
             {isStock && (
               <div className="pd-status"><i />In stock{stockCount === 1 ? ' · the only one' : ''}</div>
@@ -1741,7 +1749,7 @@ const ProductDetail = () => {
             {/* Deliberately little on show: the price, then one row per choice. The diamond
                 opens on our recommended stone, with its choices (type, carat, colour, clarity)
                 laid out underneath. */}
-            <div className="pd-priceline"><span className="pd-price" data-total>{money(totalPrice)}</span></div>
+            <div className="pd-priceline"><span className="pd-price" data-total>{money(totalPrice)}</span>{isPendant && <span className="pd-chain" data-chainnote>Pendant only. Chain not included.</span>}</div>
             {!diamondAvailable && !nivodaPriceLoading && (
               <div className="pd-notice" role="status">
                 <p>This exact diamond isn’t in our live inventory right now. The price shown is indicative, and we’ll hand-source it to your specification and confirm before payment.{diamondSuggestions.length > 0 ? ' Or choose a similar stone available now:' : ''}</p>
@@ -2008,12 +2016,13 @@ const ProductDetail = () => {
             )}
             <div className="pd-actions">
               <button type="button" onClick={handleAddToCart} disabled={isLoading} className="pd-btn pd-add" data-addbag>{isLoading ? 'Adding…' : 'Add to bag'}</button>
-              <Link to="/book-appointment" className="pd-btn2">{isStock ? 'See it in the showroom' : 'Book an appointment'}</Link>
+              <Link to={isStock ? "/visit-us" : "/book-appointment"} className="pd-btn2">{isStock ? 'See it in the showroom' : 'Book an appointment'}</Link>
             </div>
             <p className="pd-note">
-              {productData.is_live_stock ? 'In stock, usually dispatched within 2 to 3 working days.' : 'Made to order in our own workshop, up to 6 weeks.'} Free insured UK delivery.{isStock ? ' 30-day returns.' : ''}
+              {productData.is_live_stock ? 'In stock, usually dispatched within 2 to 3 working days.' : 'Made to order in our own workshop, up to 6 weeks.'} Free insured UK delivery.{isStock && !isEarring ? ' 30-day returns.' : ''}
               {isRingCat && <> <Link to="/ring-size-guide">Size guide</Link></>}
             </p>
+            {isEarring && <p className="pd-note" data-hygiene>{EARRING_RETURNS} <Link to="/returns">Returns policy</Link></p>}
             {/* Reassurance near the purchase buttons (owner's Services brief, Nov 2026) */}
             <ul className="pd-reassure" aria-label="Why buy from us">
               <li>Five Generations of Expertise</li>
@@ -2025,7 +2034,7 @@ const ProductDetail = () => {
             </ul>
 
             <div className="pd-accs">
-              {[['delivery', 'Delivery information', productData.is_live_stock ? 'Free insured UK delivery. In stock and ready to ship, usually dispatched within 2 to 3 working days. 30-day returns.' : 'Free insured UK delivery. Made to order: please allow up to 6 weeks. Made-to-order pieces are not eligible for the 30-day return once work has begun.'], ['insurance', 'Complimentary insurance', 'Every piece includes complimentary insurance for the first year and a 1-year warranty.']].map(([key, title, body]) => (
+              {[['delivery', 'Delivery information', (productData.is_live_stock ? 'Free insured UK delivery. In stock and ready to ship, usually dispatched within 2 to 3 working days.' + (isEarring ? '' : ' 30-day returns.') : 'Free insured UK delivery. Made to order: please allow up to 6 weeks.' + (isEarring ? '' : ' Made-to-order pieces are not eligible for the 30-day return once work has begun.')) + (isEarring ? ' ' + EARRING_RETURNS : '')], ['insurance', 'Complimentary insurance', 'Every piece includes complimentary insurance for the first year and a 1-year warranty.']].map(([key, title, body]) => (
                 <div key={key} className="pd-accitem">
                   <button type="button" className="pd-acc" data-faq aria-expanded={!!expandedSections[key]} onClick={() => toggleSection(key)}>
                     <span>{title}</span><span className="pd-plus" aria-hidden="true" />
@@ -2053,7 +2062,7 @@ const ProductDetail = () => {
               <div className="pd-bar-in">
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div className="pd-bar-sum">{summaryLine}{nivodaPriceLoading ? '  ·  updating…' : ''}</div>
-                  <div className="pd-bar-price"><span data-total>{money(totalPrice)}</span><small>incl. VAT</small></div>
+                  <div className="pd-bar-price"><span data-total>{money(totalPrice)}</span><small>incl. VAT{isPendant ? ' · chain not included' : ''}</small></div>
                 </div>
                 <button type="button" onClick={handleAddToCart} disabled={isLoading} className="pd-btn" data-addbag>{isLoading ? 'Adding…' : 'Add to bag'}</button>
               </div>

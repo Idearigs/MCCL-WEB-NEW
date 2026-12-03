@@ -28,6 +28,7 @@ const AVAIL_ORDER = "Made to order";
 interface CatDef {
   slug: string; label: string;
   standfirst: string[]; // intro paragraphs (client-approved copy, Nov 2026)
+  priceNote?: string;   // a short line under the intro about what the shown prices include
   cta?: { label: string; to: string; kind: "link" | "button" };
   only?: RegExp; // keep only products whose name matches (pendants share the necklaces category)
   styles: string[]; detailTitle: string; detailOptions: string[];
@@ -81,6 +82,7 @@ const CATS: Record<string, CatDef> = {
   // Pendants are stored under the necklaces category; this page shows just the pendants.
   pendants: {
     slug: "necklaces", label: "Pendants", only: /pendant/i,
+    priceNote: "Prices shown are for the pendant only. The chain is not included.",
     standfirst: [
       "Discover our carefully selected pendants, featuring beautiful gemstones and distinctive designs.",
       "Have a particular stone, colour, shape or setting in mind? We can create a bespoke piece to suit your style and budget.",
@@ -391,6 +393,7 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
             {cat.standfirst.map((para, i) => (
               <p key={i} style={{ margin: i ? "10px auto 0" : "0 auto", maxWidth: "58ch", fontSize: 15.5, lineHeight: 1.7, color: T.text }}>{para}</p>
             ))}
+            {cat.priceNote && <p data-pricenote style={{ margin: "14px auto 0", maxWidth: "58ch", fontSize: 12, letterSpacing: "0.14em", textTransform: "uppercase", color: T.text }}>{cat.priceNote}</p>}
             {cat.cta && <div><Link to={cat.cta.to} className="erv2-textlink" style={{ color: T.text, marginTop: 6 }}>{cat.cta.label}</Link></div>}
             {/* The four jewellery pages, one tap apart */}
             <nav aria-label="Jewellery categories" className="jl-tabs" style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: "6px clamp(18px, 2.4vw, 36px)", marginTop: "clamp(26px, 2.8vw, 38px)" }}>

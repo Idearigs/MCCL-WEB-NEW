@@ -486,7 +486,7 @@ const WatchDetailV2 = (): JSX.Element => {
             ))}
           </div>
           <div className="wp-promise-acts">
-            <Link to="/book-appointment" className="wp-link">Try it on in the showroom</Link>
+            <Link to="/visit-us" className="wp-link">Try it on in the showroom</Link>
             <a href="tel:01159257552" className="wp-link">Order by phone</a>
           </div>
         </div>

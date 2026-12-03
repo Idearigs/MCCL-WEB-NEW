@@ -40,7 +40,7 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
     "heading": "Diamond and gemstone earrings",
     "paras": [
       "From everyday diamond studs to statement drops, our earrings are chosen and finished with the same care as our rings. You will find **solitaire and cluster studs, halo earrings, hoops and drops** set with natural and lab-grown diamonds, sapphires, rubies, emeralds and other gemstones.",
-      "Many pieces are **ready to ship** from our Beeston showroom with **free insured UK delivery**, a 30-day return on ready-to-ship items and a 1-year warranty. Earrings make a lovely gift; if you would like help choosing, we are always happy to advise in the shop or over the phone.",
+      "Many pieces are **ready to ship** from our Beeston showroom with **free insured UK delivery** and a 1-year warranty. For hygiene reasons, earrings cannot be returned once the hygiene seal has been broken, unless they are faulty or not as described. Earrings make a lovely gift; if you would like help choosing, we are always happy to advise in the shop or over the phone.",
       "Caring for your earrings is simple: our jewellery care guide explains how to keep diamonds bright and gold polished."
     ],
     "links": [["Jewellery care", "/jewellery-care"], ["Gemstone guide", "/gemstone-guide"], ["Pendants", "/pendants"], ["Contact us", "/contact"]]

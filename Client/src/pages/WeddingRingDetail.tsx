@@ -543,7 +543,7 @@ const WeddingRingDetail = (): JSX.Element => {
           <p className="wr-note">Made to order in your finger size. Free insured UK delivery.</p>
           <div className="wr-quiet">
             <button type="button" className="wr-link" aria-pressed={saved} data-savebtn onClick={() => toggleFavorite(String(design.id), design.name, heroImg ? getMediaUrl(heroImg) : '', window.location.pathname)}>{saved ? 'Saved' : 'Save'}</button>
-            <Link to="/book-appointment" className="wr-link">Try it on in the showroom</Link>
+            <Link to="/visit-us" className="wr-link">Try it on in the showroom</Link>
           </div>
         </div>
 
