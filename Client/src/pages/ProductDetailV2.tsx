@@ -1231,6 +1231,7 @@ const ProductDetail = () => {
         image: imageUrl ? getMediaUrl(imageUrl) : '',
         type: 'jewelry',
         productUrl: location.pathname,
+        category: productData.category?.slug || productData.category?.name || undefined,
         liveStock: !!productData.is_live_stock,
         selectedOptions: selectedOptions
       };

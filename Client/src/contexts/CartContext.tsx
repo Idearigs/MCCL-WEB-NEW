@@ -12,6 +12,8 @@ export interface CartItem {
   // Canonical product-page path captured when the item was added, so the
   // checkout summary can link each line straight back to its product.
   productUrl?: string;
+  // Product category slug (e.g. "earrings"); checkout uses it for the earrings returns notice.
+  category?: string;
   // Watch-specific fields
   brand?: string;
   type?: string;
