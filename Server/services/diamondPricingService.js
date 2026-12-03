@@ -43,7 +43,7 @@ const GRID_TTL_MS = 2 * 60 * 60 * 1000;  // same as the Nivoda search cache
 const COST_FLOOR = 1.10;                 // never price a grade below its cheapest stone's cost + 10%
 const MIN_RATIO = 0.85;                  // `min` (the payment floor) is this share of the shown price
 const MAX_RATIO = 1.15;
-const NIVODA_CONCURRENCY = 8;
+const NIVODA_CONCURRENCY = 16;           // the old page fired up to ~36 searches at once; 16 keeps first loads ~half as long
 
 // ---- small helpers -------------------------------------------------------------
 
