@@ -68,7 +68,7 @@ const getAllProducts = asyncHandler(async (req, res) => {
     {
       model: ProductImage,
       as: 'images',
-      attributes: ['id', 'image_url', 'alt_text', 'is_primary', 'sort_order', 'metal_id', 'is_metal_preview', 'diamond_size_id', 'is_diamond_size_preview'],
+      attributes: ['id', 'image_url', 'alt_text', 'is_primary', 'sort_order', 'metal_id', 'is_metal_preview', 'diamond_size_id', 'is_diamond_size_preview', 'gemstone_type'],
       separate: true,
       order: [['sort_order', 'ASC']]
     },
@@ -277,7 +277,8 @@ const getAllProducts = asyncHandler(async (req, res) => {
         is_metal_preview: img.is_metal_preview || false,
         metal_id: img.metal_id || null,
         diamond_size_id: img.diamond_size_id || null,
-        is_diamond_size_preview: img.is_diamond_size_preview || false
+        is_diamond_size_preview: img.is_diamond_size_preview || false,
+        gemstone_type: img.gemstone_type || null
       })),
       diamondSizes: product.diamondSizes || [],
       variants: product.variants || [],
@@ -337,7 +338,7 @@ const getProductBySlug = asyncHandler(async (req, res) => {
       {
         model: ProductImage,
         as: 'images',
-        attributes: ['id', 'image_url', 'alt_text', 'is_primary', 'sort_order', 'metal_id', 'is_metal_preview', 'diamond_size_id', 'is_diamond_size_preview'],
+        attributes: ['id', 'image_url', 'alt_text', 'is_primary', 'sort_order', 'metal_id', 'is_metal_preview', 'diamond_size_id', 'is_diamond_size_preview', 'gemstone_type'],
         separate: true,
         order: [['sort_order', 'ASC']]
       },
@@ -477,7 +478,8 @@ const getProductBySlug = asyncHandler(async (req, res) => {
       sort_order: img.sort_order,
       metal_id: img.metal_id || null,
       diamond_size_id: img.diamond_size_id || null,
-      is_diamond_size_preview: img.is_diamond_size_preview || false
+      is_diamond_size_preview: img.is_diamond_size_preview || false,
+      gemstone_type: img.gemstone_type || null
     });
   });
 

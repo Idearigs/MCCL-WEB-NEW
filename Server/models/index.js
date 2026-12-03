@@ -368,6 +368,11 @@ const initializeModels = (sequelize) => {
       defaultValue: false,
       comment: 'Flag to mark image as the preview image for a specific diamond size'
     },
+    gemstone_type: {
+      type: DataTypes.STRING(40),
+      allowNull: true,
+      comment: 'Optional: the stone this photo shows (matches product_variants.gemstone_type)'
+    },
     sort_order: {
       type: DataTypes.INTEGER,
       defaultValue: 0

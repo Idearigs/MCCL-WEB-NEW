@@ -636,7 +636,7 @@ const ProductDetail = () => {
   }, [isLightboxOpen]);
 
   // Helper function to filter images and videos by selected metal AND diamond size
-  const getMetalSpecificMedia = (allImages: any[], selectedMetalId: string, selectedDiamondSizeId?: string) => {
+  const getMetalSpecificMedia = (allImages: any[], selectedMetalId: string, selectedDiamondSizeId?: string, selectedStone?: string) => {
     if (!allImages || allImages.length === 0) return [];
 
     // Films tied to a diamond size show ONLY when that size is selected; films with
@@ -661,6 +661,17 @@ const ProductDetail = () => {
     if (chosen.length === 0) {
       const firstMetalId = stills.find(img => img.metal_id)?.metal_id;                     // first metal that has photos
       chosen = firstMetalId ? stills.filter(img => img.metal_id === firstMetalId) : stills;
+    }
+    // Bespoke pieces with stone-tagged photos (gold colour x stone renders): keep the
+    // chosen stone's photos, plus any untagged ones (e.g. on the wrist). If that stone has
+    // no photo yet, show only the untagged ones rather than the wrong stone.
+    if (selectedStone && chosen.some(img => img.gemstone_type)) {
+      const norm = (x: any) => String(x || '').toLowerCase().replace(/[^a-z]/g, '');
+      const want = norm(selectedStone);
+      const forStone = chosen.filter(img => !img.gemstone_type || norm(img.gemstone_type) === want);
+      const neutral = chosen.filter(img => !img.gemstone_type);
+      if (forStone.length > neutral.length) chosen = forStone;
+      else if (neutral.length) chosen = neutral;
     }
     return [...chosen, ...videos];
   };
@@ -832,7 +843,7 @@ const ProductDetail = () => {
   // the new metal happens to have fewer views. This is what makes switching metal show
   // the same angle rather than jumping back to the first shot.
   useEffect(() => {
-    const media = getMetalSpecificMedia(productData?.images || [], selectedMetal, selectedDiamondSize);
+    const media = getMetalSpecificMedia(productData?.images || [], selectedMetal, selectedDiamondSize, variantStone);
     const len = Math.max(1, media.length);
     setCurrentImageIndex(i => {
       const clamped = Math.min(i, len - 1);
@@ -841,7 +852,7 @@ const ProductDetail = () => {
       return clamped;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMetal]);
+  }, [selectedMetal, variantStone]);
 
   // Colour grades we have diamond imagery for (D–H); the colour selector shows only these.
   const COLOUR_IMG = ['D', 'E', 'F', 'G', 'H'];
@@ -1494,7 +1505,7 @@ const ProductDetail = () => {
   }
 
   // Get filtered images and videos based on selected metal
-  const displayImages = productData ? getMetalSpecificMedia(productData.images || [], selectedMetal, selectedDiamondSize || undefined) : [];
+  const displayImages = productData ? getMetalSpecificMedia(productData.images || [], selectedMetal, selectedDiamondSize || undefined, variantStone || undefined) : [];
 
   const NAV_H = 96;
   const money = (n: number) => '£' + Math.round(n || 0).toLocaleString('en-GB');
