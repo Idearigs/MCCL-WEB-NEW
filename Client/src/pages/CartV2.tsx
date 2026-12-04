@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import NavigationV2 from "../components/home-v2/NavigationV2";
 import FooterV2 from "../components/home-v2/FooterV2";
 import { T, FONT_DISPLAY, FONT_BODY } from "../components/home-v2/tokens";
-import { GROUND, TILE } from "../components/home-v2/listingShared";
+import { GROUND, TILE, PHOTO_BG } from "../components/home-v2/listingShared";
 import { useCart, CartItem } from "../contexts/CartContext";
 import { getMediaUrl } from "../config/api";
 import PaymentBadges from "../components/PaymentBadges";
@@ -92,7 +92,7 @@ const CartV2 = (): JSX.Element => {
         .bag-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(330px, 0.72fr); gap: clamp(32px, 5vw, 84px); align-items: start; padding-bottom: clamp(64px, 7vw, 112px); }
         .bag-line { display: grid; grid-template-columns: 148px minmax(0, 1fr) auto; gap: clamp(16px, 2.2vw, 30px); padding: 26px 0; border-top: 1px solid ${T.line}; }
         .bag-line:last-of-type { border-bottom: 1px solid ${T.line}; }
-        .bag-thumb { position: relative; display: block; aspect-ratio: 1 / 1.1; background: ${TILE}; overflow: hidden; }
+        .bag-thumb { position: relative; display: block; aspect-ratio: 1 / 1.1; background: ${PHOTO_BG}; overflow: hidden; }
         .bag-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 9%; mix-blend-mode: multiply; transition: transform 0.7s cubic-bezier(0.22,1,0.36,1); }
         .bag-thumb:hover img { transform: scale(1.04); }
         .bag-name { display: block; font-family: ${FONT_DISPLAY}; font-size: clamp(19px, 1.7vw, 23px); line-height: 1.25; color: ${T.text}; }

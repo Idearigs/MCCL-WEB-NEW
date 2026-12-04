@@ -5,7 +5,7 @@ import FooterV2 from "../components/home-v2/FooterV2";
 import API_BASE_URL, { getMediaUrl } from "../config/api";
 import { useFavorites } from "../contexts/FavoritesContext";
 import { cleanWatchName, roamerName, inferMovement, caseMm, money, PHOTO } from "./WatchesV2";
-import { LISTING_CSS, GROUND, TILE, PillTick } from "../components/home-v2/listingShared";
+import { LISTING_CSS, GROUND, TILE, PHOTO_BG, PillTick } from "../components/home-v2/listingShared";
 import { T, FONT_DISPLAY, FONT_BODY } from "../components/home-v2/tokens";
 import { useListingState, useListingRestored, useScrollRestore, fetchListingJson } from "../hooks/useListingState";
 
@@ -386,7 +386,7 @@ const CollectionV2 = (): JSX.Element => {
               return (
                 <div key={w.id} className="erv2-card" data-movement={w.movement} style={{ position: "relative" }}>
                   <Link to={href} style={{ display: "block" }}>
-                    <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: TILE, overflow: "hidden" }}>
+                    <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: PHOTO_BG, overflow: "hidden" }}>
                       {w.image && <img src={getMediaUrl(w.image)} alt={label} className="erv2-blend erv2-main-img wt-img" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: "11%", ...photo }} loading="lazy" />}
                       <span className="erv2-add">View watch</span>
                     </div>

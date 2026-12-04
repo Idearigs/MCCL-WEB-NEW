@@ -6,7 +6,7 @@ import { useCart } from "../contexts/CartContext";
 import { useFavorites } from "../contexts/FavoritesContext";
 import API_BASE_URL, { getMediaUrl } from "../config/api";
 import { cleanWatchName, roamerName, inferMovement, PHOTO } from "./WatchesV2";
-import { GROUND, TILE } from "../components/home-v2/listingShared";
+import { GROUND, TILE, PHOTO_BG } from "../components/home-v2/listingShared";
 import { T, FONT_DISPLAY, FONT_BODY } from "../components/home-v2/tokens";
 
 /**
@@ -65,7 +65,7 @@ const WP_CSS = `
   .wp-btn2:hover { border-color: ${T.text}; }
 
   /* the dial: the watch alone in the middle of the page */
-  .wp-plate { position: relative; height: clamp(400px, calc(100vh - var(--v2nav-h, 113px) - 200px), 680px); background: ${TILE}; overflow: hidden; }
+  .wp-plate { position: relative; height: clamp(400px, calc(100vh - var(--v2nav-h, 113px) - 200px), 680px); background: ${PHOTO_BG}; overflow: hidden; }
   .wp-crumb { position: absolute; z-index: 2; left: ${pageX}; top: clamp(18px, 2.2vw, 30px); display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: ${T.textMuted}; }
   .wp-crumb a:hover { color: ${T.text}; }
   .wp-stage { position: absolute; inset: 0; }
@@ -152,14 +152,14 @@ const WP_CSS = `
   /* more from the house */
   .wp-recs { padding-top: clamp(56px, 6vw, 96px); padding-bottom: clamp(64px, 7vw, 112px); text-align: center; }
   .wp-recgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(28px, 3vw, 44px) clamp(12px, 1.6vw, 24px); margin-top: clamp(30px, 3.4vw, 48px); text-align: left; }
-  .wp-rec > div { position: relative; aspect-ratio: 1 / 1.1; background: ${TILE}; overflow: hidden; }
+  .wp-rec > div { position: relative; aspect-ratio: 1 / 1.1; background: ${PHOTO_BG}; overflow: hidden; }
   .wp-rec img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 11%; mix-blend-mode: multiply; transform: scale(var(--s, 1)); transition: transform 0.7s cubic-bezier(0.22,1,0.36,1); }
   .wp-rec:hover img { transform: scale(calc(var(--s, 1) * 1.035)); }
   .wp-rec p { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin: 14px 0 0; font-size: 14.5px; line-height: 1.45; color: ${T.text}; }
   .wp-rec p span:last-child { flex: none; }
 
   /* enlarged view */
-  .wp-lb { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; background: ${TILE}; animation: wpFade 0.3s ease; }
+  .wp-lb { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; background: ${PHOTO_BG}; animation: wpFade 0.3s ease; }
   .wp-lb-x { position: absolute; top: 14px; right: 14px; z-index: 2; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 0; color: ${T.text}; }
   .wp-lb-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 16px; }
   .wp-lb-stage img { max-width: 100%; max-height: 100%; object-fit: contain; mix-blend-mode: multiply; cursor: zoom-in; transition: transform 0.35s cubic-bezier(0.22,1,0.36,1); }

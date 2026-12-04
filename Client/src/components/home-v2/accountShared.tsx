@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { T, FONT_DISPLAY, FONT_BODY } from "./tokens";
-import { GROUND, TILE } from "./listingShared";
+import { GROUND, TILE, PHOTO_BG } from "./listingShared";
 
 /**
  * Shared by the account area (Account, Orders, Order detail, Saved, Verify email): one
@@ -172,7 +172,7 @@ export const ACCOUNT_CSS = `
   /* saved pieces */
   .ac-saved { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(30px, 3vw, 44px) clamp(12px, 1.6vw, 24px); margin-top: 30px; }
   .ac-saved.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .ac-piece-img { position: relative; display: block; aspect-ratio: 1 / 1.1; background: ${TILE}; overflow: hidden; }
+  .ac-piece-img { position: relative; display: block; aspect-ratio: 1 / 1.1; background: ${PHOTO_BG}; overflow: hidden; }
   .ac-piece-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 9%; mix-blend-mode: multiply; transition: transform 0.7s cubic-bezier(0.22,1,0.36,1); }
   .ac-piece-img:hover img { transform: scale(1.035); }
   .ac-piece-x { position: absolute; top: 4px; right: 4px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 0; color: ${T.text}; transition: opacity 0.2s ease; }

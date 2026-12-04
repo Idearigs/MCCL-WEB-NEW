@@ -14,7 +14,7 @@ import { trackViewContent, trackAddToCart } from '../services/pixelService';
 import { useCountry } from '../hooks/useCountry';
 import DiamondHelpNudge from '../components/DiamondHelpNudge';
 // Redesign (Nov 2026): the listing pages' ground and tile, and the saved-pieces heart.
-import { GROUND, TILE } from '../components/home-v2/listingShared';
+import { GROUND, TILE, PHOTO_BG } from '../components/home-v2/listingShared';
 import { useFavorites } from '../contexts/FavoritesContext';
 import { useGoogleRating } from '../components/home-v2/GoogleReviewsV2';
 
@@ -238,7 +238,7 @@ const PD_CSS = `
   .pd-btn[disabled] { opacity: 0.7; cursor: default; }
 
   /* ── the plate ── */
-  .pd-plate { position: sticky; top: var(--v2nav-h, 113px); height: calc(100vh - var(--v2nav-h, 113px)); min-height: 480px; background: ${TILE}; overflow: hidden; }
+  .pd-plate { position: sticky; top: var(--v2nav-h, 113px); height: calc(100vh - var(--v2nav-h, 113px)); min-height: 480px; background: ${PHOTO_BG}; overflow: hidden; }
   .pd-stage { position: absolute; inset: 0; }
   .pd-slide { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.9s ease; }
   .pd-slide[data-on="1"] { opacity: 1; pointer-events: auto; }
@@ -307,8 +307,8 @@ const PD_CSS = `
   .pd-disc { position: relative; display: block; width: 58px; height: 58px; padding: 5px; border-radius: 50%; border: 1px solid transparent; transition: border-color 0.3s ease; }
   .pd-disc.is-photo { width: 70px; height: 70px; }
   .pd-disc img, .pd-disc svg, .pd-metal { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-  .pd-disc.is-photo img { background: ${TILE}; mix-blend-mode: multiply; }
-  .pd-disc.is-photo::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: ${TILE}; }
+  .pd-disc.is-photo img { background: ${PHOTO_BG}; mix-blend-mode: multiply; }
+  .pd-disc.is-photo::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: ${PHOTO_BG}; }
   .pd-disc.is-photo img { position: relative; }
   .pd-metal { box-shadow: inset 0 0 0 1px rgba(51,47,42,0.10), inset 0 -3px 6px rgba(51,47,42,0.10); }
   .pd-stone:hover .pd-disc { border-color: ${T.ruleStrong}; }
@@ -455,7 +455,7 @@ const PD_CSS = `
   .pd-recs .pd-rec-card { text-align: left; }
   .pd-recgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(28px, 3vw, 44px) clamp(12px, 1.6vw, 24px); margin-top: clamp(30px, 3.4vw, 48px); }
   .pd-rec-card { display: block; }
-  .pd-rec-card > div { position: relative; aspect-ratio: 1 / 1.1; background: ${TILE}; overflow: hidden; }
+  .pd-rec-card > div { position: relative; aspect-ratio: 1 / 1.1; background: ${PHOTO_BG}; overflow: hidden; }
   .pd-rec-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 9%; mix-blend-mode: multiply; transition: transform 0.7s cubic-bezier(0.22,1,0.36,1); }
   .pd-rec-card:hover img { transform: scale(1.035); }
   .pd-rec-card p { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin: 14px 0 0; font-size: 14.5px; line-height: 1.45; color: ${T.text}; }
@@ -463,7 +463,7 @@ const PD_CSS = `
 
   /* ── enlarged view ── */
   @keyframes pdFade { from { opacity: 0; } }
-  .pd-lb { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; background: ${TILE}; animation: pdFade 0.3s ease; }
+  .pd-lb { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; background: ${PHOTO_BG}; animation: pdFade 0.3s ease; }
   .pd-lb-x { position: absolute; top: 14px; right: 14px; z-index: 2; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 0; color: ${T.text}; }
   .pd-lb-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 16px; }
   .pd-lb-stage img { max-width: 100%; max-height: 100%; object-fit: contain; mix-blend-mode: multiply; cursor: zoom-in; transition: transform 0.35s cubic-bezier(0.22,1,0.36,1); }

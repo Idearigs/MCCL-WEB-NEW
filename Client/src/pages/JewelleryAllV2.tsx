@@ -6,7 +6,7 @@ import { T, FONT_DISPLAY, FONT_BODY } from "../components/home-v2/tokens";
 import InStockTag from "../components/home-v2/InStockTag";
 import API_BASE_URL, { getMediaUrl } from "../config/api";
 import { useFavorites } from "../contexts/FavoritesContext";
-import { LISTING_CSS, GROUND, TILE, PAGE_X } from "../components/home-v2/listingShared";
+import { LISTING_CSS, GROUND, TILE, PHOTO_BG, PAGE_X } from "../components/home-v2/listingShared";
 import { useListingRestored, useScrollRestore, fetchListingJson } from "../hooks/useListingState";
 
 /**
@@ -68,7 +68,7 @@ const JewelleryAllV2 = (): JSX.Element => {
     return (
       <div key={p.id} className={`erv2-card${second ? " has-alt" : ""}`} style={{ position: "relative" }}>
         <Link to={href} style={{ display: "block" }}>
-          <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: TILE, overflow: "hidden" }}>
+          <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: PHOTO_BG, overflow: "hidden" }}>
             {img && <img src={getMediaUrl(img)} alt={p.name} className="erv2-main-img" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />}
             {second && <img src={getMediaUrl(second)} alt="" aria-hidden="true" className="erv2-card-alt" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />}
             <span className="erv2-add">Add to bag</span>
@@ -168,7 +168,7 @@ const JewelleryAllV2 = (): JSX.Element => {
                   </div>
                   <div className="ja-shelfgrid">
                     {loading
-                      ? Array.from({ length: SHELF }).map((_, i) => <div key={i} style={{ aspectRatio: "1 / 1.1", background: TILE }} />)
+                      ? Array.from({ length: SHELF }).map((_, i) => <div key={i} style={{ aspectRatio: "1 / 1.1", background: PHOTO_BG }} />)
                       : items.map(p => card(c.slug, p))}
                   </div>
                   <div className="ja-all-m"><Link to={c.page}>View all {c.label.toLowerCase()}</Link></div>
