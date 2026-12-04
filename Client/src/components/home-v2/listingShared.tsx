@@ -4,8 +4,7 @@ import React, { useEffect, useRef } from "react";
 import { T, FONT_BODY } from "./tokens";
 
 export const GROUND = "#FFFEFD"; // page ground, same as the home page
-export const TILE = "#FBFAF7";   // panels and hover states
-export const PHOTO_BG = "#FFFFFF";  // behind every product photo: pure white, so all photo backgrounds match exactly
+export const TILE = "#FBFAF7";   // product tile, same as the home page
 export const PAGE_SIZE = 24;     // products shown before "Show more"
 export const PAGE_X = "clamp(24px, 3vw, 52px)";
 export const BAR_TOP = 112; // the laptop navigation (notice strip + header) is 113px tall; the filter bar parks just under it

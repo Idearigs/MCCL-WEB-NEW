@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import NavigationV2 from '../components/home-v2/NavigationV2';
 import FooterV2 from '../components/home-v2/FooterV2';
 import { T, FONT_DISPLAY, FONT_BODY } from '../components/home-v2/tokens';
-import { GROUND, TILE, PHOTO_BG } from '../components/home-v2/listingShared';
+import { GROUND, TILE } from '../components/home-v2/listingShared';
 import { useCart } from '../contexts/CartContext';
 import { useFavorites } from '../contexts/FavoritesContext';
 import API_BASE_URL, { getMediaUrl } from '../config/api';
@@ -144,7 +144,7 @@ const CSS = `
 
   /* the stage: the ring alone, across the page. It stays pinned under the navigation while the
      choices scroll beneath it, so every change is seen on the ring; it lets go before the About section. */
-  .wr-stage { position: sticky; top: var(--v2nav-h, 113px); z-index: 5; height: clamp(260px, 44vh, 470px); background: ${PHOTO_BG}; border-bottom: 1px solid ${T.line}; overflow: hidden; }
+  .wr-stage { position: sticky; top: var(--v2nav-h, 113px); z-index: 5; height: clamp(260px, 44vh, 470px); background: ${TILE}; border-bottom: 1px solid ${T.line}; overflow: hidden; }
   .wr-crumb { position: absolute; z-index: 2; left: ${pageX}; top: clamp(18px, 2.2vw, 30px); display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: ${T.textMuted}; }
   .wr-crumb a:hover { color: ${T.text}; }
   .wr-spin { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; user-select: none; }

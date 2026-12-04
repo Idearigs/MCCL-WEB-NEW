@@ -5,7 +5,7 @@ import FooterV2 from "../components/home-v2/FooterV2";
 import { T, FONT_DISPLAY, FONT_BODY } from "../components/home-v2/tokens";
 import API_BASE_URL from "../config/api";
 import { weddingVariant } from "../components/home-v2/WeddingImg";
-import { LISTING_CSS, GROUND, TILE, PHOTO_BG, PAGE_SIZE, PAGE_X, Chev, XICON } from "../components/home-v2/listingShared";
+import { LISTING_CSS, GROUND, TILE, PAGE_SIZE, PAGE_X, Chev, XICON } from "../components/home-v2/listingShared";
 import { useListingState, useListingRestored, useScrollRestore, fetchListingJson } from "../hooks/useListingState";
 
 /**
@@ -391,7 +391,7 @@ const WeddingListingV2 = (): JSX.Element => {
 
             {loading ? (
               <div style={{ display: "grid", gap: "clamp(28px,3vw,44px) clamp(16px,1.6vw,28px)", marginTop: 32 }} className="erv2-grid">
-                {Array.from({ length: 8 }).map((_, i) => <div key={i} style={{ aspectRatio: "1 / 1.1", background: PHOTO_BG }} />)}
+                {Array.from({ length: 8 }).map((_, i) => <div key={i} style={{ aspectRatio: "1 / 1.1", background: TILE }} />)}
               </div>
             ) : grouped.length === 0 ? (
               <div style={{ padding: "clamp(72px, 9vw, 130px) 0 40px", textAlign: "center" }}>
@@ -413,7 +413,7 @@ const WeddingListingV2 = (): JSX.Element => {
                   return (
                     <div key={d.id} className="erv2-card" style={{ position: "relative" }}>
                       <Link to={href} style={{ display: "block" }}>
-                        <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: PHOTO_BG, overflow: "hidden" }}>
+                        <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: TILE, overflow: "hidden" }}>
                           {img
                             ? <img key={img} src={img} alt={`${d.name} wedding ring in ${COLOURWAYS.find(c => c.id === way)?.label.toLowerCase()} gold`} className="erv2-blend erv2-main-img" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />
                             : <RingTile way={way} name={d.name} />}

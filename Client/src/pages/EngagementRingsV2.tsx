@@ -6,7 +6,7 @@ import GoogleReviewsV2 from "../components/home-v2/GoogleReviewsV2";
 import { T, FONT_DISPLAY, FONT_BODY } from "../components/home-v2/tokens";
 import API_BASE_URL, { getMediaUrl } from "../config/api";
 import { useFavorites } from "../contexts/FavoritesContext";
-import { LISTING_CSS, GROUND, TILE, PHOTO_BG, PAGE_SIZE, PAGE_X, BAR_TOP_CSS, M_BAR_TOP_CSS, Chev, XICON, PillTick, useFilterPanel } from "../components/home-v2/listingShared";
+import { LISTING_CSS, GROUND, TILE, PAGE_SIZE, PAGE_X, BAR_TOP_CSS, M_BAR_TOP_CSS, Chev, XICON, PillTick, useFilterPanel } from "../components/home-v2/listingShared";
 import { useListingState, useListingRestored, useChangeEffect, useScrollRestore, fetchListingJson } from "../hooks/useListingState";
 
 /**
@@ -364,7 +364,7 @@ const EngagementRingsV2 = (): JSX.Element => {
 
             {loading ? (
               <div style={{ display: "grid", gap: "clamp(28px,3vw,44px) clamp(16px,1.6vw,28px)", marginTop: 32 }} className="erv2-grid">
-                {Array.from({ length: 8 }).map((_, i) => <div key={i} style={{ aspectRatio: "1 / 1.1", background: PHOTO_BG }} />)}
+                {Array.from({ length: 8 }).map((_, i) => <div key={i} style={{ aspectRatio: "1 / 1.1", background: TILE }} />)}
               </div>
             ) : results.length === 0 ? (
               <div style={{ padding: "clamp(72px, 9vw, 130px) 0 40px", textAlign: "center" }}>
@@ -395,7 +395,7 @@ const EngagementRingsV2 = (): JSX.Element => {
                   return (
                     <div key={p.id} className={`erv2-card${second ? " has-alt" : ""}`} style={{ position: "relative" }}>
                       <Link to={href} style={{ display: "block" }}>
-                        <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: PHOTO_BG, overflow: "hidden" }}>
+                        <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: TILE, overflow: "hidden" }}>
                           {img
                             ? <img key={img} src={getMediaUrl(img)} alt={`${p.name}${chosen ? ` in ${chosen.label.toLowerCase()}` : ""}`} className="erv2-blend erv2-main-img" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: "7%" }} loading="lazy" />
                             : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: FONT_DISPLAY, color: T.muted }}>{p.name}</div>}

@@ -439,7 +439,7 @@ const MainContentV2 = (): JSX.Element => {
                 return (
                   <div key={p.id || i} className={`v2-prodcard v2-reveal${i ? ` v2-reveal-d${Math.min(i, 3)}` : ""}`} style={{ position: "relative" }}>
                     <Link to={href} style={{ display: "block" }}>
-                      <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: '#FFFFFF', overflow: "hidden" }}>
+                      <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: '#FBFAF7', overflow: "hidden" }}>
                         {img?.url
                           ? <img src={getMediaUrl(img.url)} alt={`${p.name}${chosen ? ` in ${chosen.name.toLowerCase()}` : ""}`} className="v2-blend" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: "7%" }} loading="lazy" />
                           : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: FONT_DISPLAY, color: T.muted }}>{p.name}</div>}
@@ -467,7 +467,7 @@ const MainContentV2 = (): JSX.Element => {
                 );
               })()
             ) : (
-              <div key={i} style={{ aspectRatio: "4 / 5", background: '#FFFFFF' }} />
+              <div key={i} style={{ aspectRatio: "4 / 5", background: '#FBFAF7' }} />
             )
           ))}
         </div>
@@ -519,7 +519,7 @@ const MainContentV2 = (): JSX.Element => {
               return (list.length ? list : Array.from({ length: 2 })).map((w: any, i: number) => (
                 w && w.slug ? (
                   <Link key={w.id || i} to={`/watches/${w.slug}`} className={`v2-prodcard v2-reveal${i ? " v2-reveal-d1" : ""}`} style={{ display: "block" }}>
-                    <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: '#FFFFFF', overflow: "hidden" }}>
+                    <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: '#FBFAF7', overflow: "hidden" }}>
                       {w.image?.url
                         ? <img src={getMediaUrl(w.image.url)} alt={w.image.alt || w.name} className="v2-blend" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: "13%" }} loading="lazy" />
                         : null}
@@ -531,7 +531,7 @@ const MainContentV2 = (): JSX.Element => {
                     </div>
                   </Link>
                 ) : (
-                  <div key={i} style={{ aspectRatio: "1 / 1.1", background: '#FFFFFF' }} />
+                  <div key={i} style={{ aspectRatio: "1 / 1.1", background: '#FBFAF7' }} />
                 )
               ));
             })()}
