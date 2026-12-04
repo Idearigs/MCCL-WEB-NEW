@@ -938,7 +938,16 @@ const ProductDetail = () => {
   };
   // Platinum has no gold colour: it is labelled on its own and shows the white photos.
   const variantIsPlatinum = /platinum/i.test(variantKarat);
-  const variantMetalLabel = selectedVariant ? (variantIsPlatinum ? 'Platinum' : `${variantKarat} ${variantColour}`.trim()) : '';
+  // A gold colour is offered only where we have photos of it (photos tagged with that
+  // colour's metal id). Untagged photos (the bespoke bracelets, each shot in one colour)
+  // give no colour choice and the metal reads "9ct gold"; tagged photos in one colour fix
+  // that colour; two or more colours give the choice, limited to the colours photographed.
+  const colourChoices = ['Yellow gold', 'White gold', 'Rose gold'].filter(c => {
+    const id = VARIANT_COLOUR_METAL_ID[c.split(' ')[0].toLowerCase()];
+    return (productData?.images || []).some((img: any) => img.type !== 'video' && img.metal_id === id);
+  });
+  const shownColour = colourChoices.length === 0 ? '' : (colourChoices.includes(variantColour) ? variantColour : colourChoices[0]);
+  const variantMetalLabel = selectedVariant ? (variantIsPlatinum ? 'Platinum' : `${variantKarat} ${shownColour || 'gold'}`.trim()) : '';
 
   // Priced options with colour photos (yellow / white / rose renders tagged with the
   // global colour metal ids): the gallery follows the chosen gold colour. Products whose
@@ -946,11 +955,11 @@ const ProductDetail = () => {
   useEffect(() => {
     if (!priceVariants.length) return;
     const imgs = productData?.images || [];
-    const colour = variantIsPlatinum ? 'white' : (variantColour.split(' ')[0] || '').toLowerCase();
+    const colour = variantIsPlatinum ? 'white' : (shownColour.split(' ')[0] || '').toLowerCase();
     const id = VARIANT_COLOUR_METAL_ID[colour];
     if (id && id !== selectedMetal && imgs.some((img: any) => img.metal_id === id)) setSelectedMetal(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variantColour, variantIsPlatinum, productData]);
+  }, [shownColour, variantIsPlatinum, productData]);
 
   // Calculate total price = mount price + diamond price
   const calculateTotalPrice = () => {
@@ -1792,9 +1801,9 @@ const ProductDetail = () => {
             {priceVariants.length > 0 && (
               <section className="pd-line">
                 {lineHead('Metal', variantMetalLabel)}
-                {!variantIsPlatinum && (
+                {!variantIsPlatinum && colourChoices.length > 1 && (
                   <div className="pd-tray" role="radiogroup" aria-label="Gold colour">
-                    {['Yellow gold', 'White gold', 'Rose gold'].map(c => medal(c, 'vcolour', variantColour === c, () => setVariantColour(c), c, undefined, c.startsWith('Yellow') ? SW.yellow : c.startsWith('Rose') ? SW.rose : SW.white, c.split(' ')[0]))}
+                    {colourChoices.map(c => medal(c, 'vcolour', shownColour === c, () => setVariantColour(c), c, undefined, c.startsWith('Yellow') ? SW.yellow : c.startsWith('Rose') ? SW.rose : SW.white, c.split(' ')[0]))}
                   </div>
                 )}
                 {variantKarats.length > 1 && (
