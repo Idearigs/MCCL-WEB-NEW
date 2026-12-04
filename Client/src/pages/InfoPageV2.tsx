@@ -98,6 +98,22 @@ const CSS = `
   .ip-faq-a { display: none; padding: 0 34px 22px 0; }
   .ip-faq-a.is-open { display: block; animation: ipRise 0.45s cubic-bezier(0.22,1,0.36,1) backwards; }
 
+  /* Visit us: the showroom's details beside a map */
+  .ip-shop { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); border: 1px solid ${T.ruleStrong}; margin: 4px 0 clamp(30px, 3.4vw, 44px); }
+  .ip-shop-info { padding: clamp(24px, 3vw, 36px); display: grid; gap: 22px; align-content: start; }
+  .ip-shop-k { font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: ${T.textMuted}; margin-bottom: 6px; }
+  .ip-shop-v { font-size: 16px; line-height: 1.65; color: ${T.text}; }
+  .ip-shop-v a { border-bottom: 1px solid ${T.ruleStrong}; transition: border-color 0.2s ease; }
+  .ip-shop-v a:hover { border-bottom-color: ${T.gold}; }
+  .ip-shop-hours { display: grid; gap: 10px; font-size: 16px; line-height: 1.55; color: ${T.text}; font-variant-numeric: tabular-nums; }
+  .ip-shop-hours span { display: block; font-size: 13.5px; color: ${T.textMuted}; }
+  .ip-shop-map { position: relative; min-height: 340px; border-left: 1px solid ${T.ruleStrong}; background: ${T.sand}; }
+  .ip-shop-map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  @media (max-width: 760px) {
+    .ip-shop { grid-template-columns: minmax(0, 1fr); }
+    .ip-shop-map { min-height: 300px; border-left: 0; border-top: 1px solid ${T.ruleStrong}; }
+  }
+
   @media (max-width: 900px) {
     .ip-body { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 0; }
     .ip-toc { position: static; max-height: none; margin: 0 calc(-1 * ${pageX}) clamp(28px, 5vw, 40px); padding: 0 ${pageX}; border-bottom: 1px solid ${T.line}; }
@@ -177,6 +193,40 @@ const Ask = ({ lead, note }: { lead: string; note: string }): JSX.Element => (
   </div>
 );
 
+// The showroom, for "Visit us" (where every product page's "See it in the showroom" lands).
+// The details match the footer and the Essentials copy in infoPages.ts.
+const SHOWROOM_QUERY = "McCulloch Jewellers, 7 The Square, Beeston, Nottingham NG9 2JG";
+const ShowroomPanel = (): JSX.Element => (
+  <div className="ip-shop" data-showroom>
+    <div className="ip-shop-info">
+      <div>
+        <div className="ip-shop-k">Address</div>
+        <div className="ip-shop-v">McCulloch Jewellers<br />7 The Square, Beeston<br />Nottingham NG9 2JG</div>
+      </div>
+      <div>
+        <div className="ip-shop-k">Telephone</div>
+        <div className="ip-shop-v"><a href="tel:+441159257552">0115 925 7552</a></div>
+      </div>
+      <div>
+        <div className="ip-shop-k">Email</div>
+        <div className="ip-shop-v"><a href="mailto:has@mccullochjewellers.co.uk">has@mccullochjewellers.co.uk</a></div>
+      </div>
+      <div>
+        <div className="ip-shop-k">Opening hours</div>
+        <div className="ip-shop-hours"><div><span>Monday to Saturday</span>9:30 am – 5:00 pm</div><div><span>Sunday</span>Closed</div></div>
+      </div>
+      <div>
+        <a className="ip-link" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(SHOWROOM_QUERY)}`} target="_blank" rel="noreferrer">Get directions</a>
+      </div>
+    </div>
+    <div className="ip-shop-map">
+      <iframe title="Map: McCulloch Jewellers, 7 The Square, Beeston" src={`https://www.google.com/maps?q=${encodeURIComponent(SHOWROOM_QUERY)}&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+    </div>
+  </div>
+);
+// On Visit us the panel carries the address, contacts and hours, so the text sections that list them are not repeated.
+const SHOWN_IN_PANEL = new Set(["Opening hours"]);
+
 const FaqPage = (): JSX.Element => {
   const [open, setOpen] = useState<string | null>(null);
   const groups = useMemo(() => FAQS.map((g, i) => ({ ...g, id: anchor(g.category, i) })), []);
@@ -214,7 +264,15 @@ const InfoPageV2 = ({ slug }: { slug: string }): JSX.Element => {
   useEffect(() => { window.scrollTo(0, 0); }, [slug]);
 
   const page = slug === "faqs" ? undefined : INFO_PAGES[slug];
-  const sections = useMemo(() => (page ? page.sections.map((s, i) => ({ ...s, id: anchor(s.heading || "section", i) })) : []), [page]);
+  const isShowroom = slug === "visit-us";
+  const sections = useMemo(() => {
+    if (!page) return [];
+    const all = page.sections.map((s, i) => ({ ...s, id: anchor(s.heading || "section", i) }));
+    // Visit us: the showroom panel shows the address, telephone, email and hours.
+    return isShowroom
+      ? all.filter((s) => !SHOWN_IN_PANEL.has(s.heading)).map((s, i) => (i === 0 ? { ...s, paras: s.paras.slice(0, 1), bullets: [] } : s))
+      : all;
+  }, [page, isShowroom]);
   // The first section usually repeats the page title; it then reads as the introduction.
   const toc = sections.filter((s, i) => s.heading && !(i === 0 && s.heading.trim().toLowerCase() === page?.title.trim().toLowerCase())).map((s) => ({ id: s.id, label: s.heading }));
   const active = useActiveSection(toc.map((t) => t.id));
@@ -266,6 +324,7 @@ const InfoPageV2 = ({ slug }: { slug: string }): JSX.Element => {
                 {s.heading && !repeatsTitle && <h2 className="ip-h2">{s.heading}</h2>}
                 {s.paras.map((p, j) => <p key={j} className="ip-p" style={repeatsTitle && j === 0 ? { fontSize: 18, lineHeight: 1.75 } : undefined}>{p}</p>)}
                 {s.bullets.length > 0 && <ul className="ip-ul">{s.bullets.map((b, j) => <li key={j}>{b}</li>)}</ul>}
+                {isShowroom && i === 0 && <div style={{ marginTop: 26 }}><ShowroomPanel /></div>}
               </section>
             );
           })}

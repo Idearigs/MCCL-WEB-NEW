@@ -7,6 +7,7 @@ import { useFavorites } from "../contexts/FavoritesContext";
 import { cleanWatchName, roamerName, inferMovement, caseMm, money, PHOTO, HOUSES } from "./WatchesV2";
 import { LISTING_CSS, GROUND, TILE, PillTick } from "../components/home-v2/listingShared";
 import { T, FONT_DISPLAY, FONT_BODY } from "../components/home-v2/tokens";
+import { useListingState, useListingRestored, useScrollRestore, fetchListingJson } from "../hooks/useListingState";
 
 /**
  * WatchBrandV2 — one template, three brand pages (Festina / Roamer / Briston), light redesign
@@ -92,16 +93,20 @@ const WatchBrandV2 = (): JSX.Element => {
 
   const [watches, setWatches] = useState<BW[]>([]);
   const [collections, setCollections] = useState<any[]>([]);
-  const [movement, setMovement] = useState("All");
-  const [visible, setVisible] = useState(STEP);
-  const [allColl, setAllColl] = useState(false);
+  const [watchesLoading, setWatchesLoading] = useState(true);
+  const [collectionsLoading, setCollectionsLoading] = useState(true);
+  // Movement, watches shown and "See all" collections are kept for this visit, so Back from a
+  // watch brings them back. Each house is its own visit (<ListingVisit> in App.tsx), so they
+  // start afresh when moving from one house to another (hooks/useListingState.ts).
+  const restored = useListingRestored();
+  const [movement, setMovement] = useListingState("movement", "All");
+  const [visible, setVisible] = useListingState("visible", STEP);
+  const [allColl, setAllColl] = useListingState("allColl", false);
   const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => { window.scrollTo(0, 0); setMovement("All"); setVisible(STEP); setAllColl(false); }, [brand]);
 
   useEffect(() => {
     setWatches([]); setCollections([]);
-    fetch(`${API_BASE_URL}/watches?limit=1000`).then((r) => r.json()).then((d) => {
+    fetchListingJson(`${API_BASE_URL}/watches?limit=1000`, restored).then((d) => {
       const list: any[] = d?.data?.watches || d?.data || [];
       const mine = list.filter((w) => w.brand?.name === brand).map((w) => {
         const sp = w.specifications || {};
@@ -120,13 +125,16 @@ const WatchBrandV2 = (): JSX.Element => {
         } as BW;
       }).filter((w) => w.price > 0);
       setWatches(mine);
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => setWatchesLoading(false));
 
-    fetch(`${API_BASE_URL}/watches/brands/slug/${meta.slug}/collections`).then((r) => r.json()).then((d) => {
+    fetchListingJson(`${API_BASE_URL}/watches/brands/slug/${meta.slug}/collections`, restored).then((d) => {
       const arr: any[] = d?.data || d?.collections || (Array.isArray(d) ? d : []);
       setCollections(arr);
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => setCollectionsLoading(false));
   }, [brand, meta.slug]);
+
+  // Back from a watch: return to the same place once the collections and watches are in.
+  useScrollRestore(!watchesLoading && !collectionsLoading);
 
   // Section entrances; re-run when the data lands so late cards are observed too.
   useEffect(() => {

@@ -151,7 +151,6 @@ const STATIC = {
   '/engagement-rings': { title: 'Engagement Rings — Natural & Lab-Grown Diamonds', desc: 'Solitaire, halo, vintage-inspired and contemporary engagement rings. Choose your metal and diamond — every ring set by hand in our Beeston, Nottingham workshop.' },
   '/wedding-rings': { title: 'Wedding Rings — Gold, Platinum & Diamond Bands', desc: 'Wedding rings in 9ct and 18ct gold, platinum and palladium — court, flat and diamond-set bands for men and women, in every width and weight.' },
   '/earrings': { title: 'Earrings — Diamond Studs, Drops & Hoops', desc: 'Diamond and gemstone earrings — studs, drops, hoops and halo designs in gold and platinum.' },
-  '/necklaces': { title: 'Necklaces & Pendants — Diamond and Gemstone', desc: 'Diamond and gemstone necklaces and pendants in gold and platinum.' },
   '/share-your-experience': { title: 'Share Your Experience — Leave a Review', desc: 'Had a piece made, remodelled or repaired by McCulloch Jewellers in Beeston? Tell us about it — reviews are checked before they appear.' },
   '/pendants': { title: 'Pendants — Diamond & Gemstone Pendants', desc: 'Diamond and gemstone pendants — solitaire, halo, heart and cross designs in gold and platinum.' },
   '/bracelets': { title: 'Bracelets — Diamond, Tennis & Gold Bracelets', desc: 'Diamond tennis bracelets, bangles and gold bracelets, made and finished in our own workshop.' },
@@ -181,6 +180,8 @@ const INFO_ROUTES = {
 // Retired pages → their replacement (permanent). Mirrors the <Navigate> routes in App.tsx.
 const MOVED_PAGES = {
   '/products': '/jewellery',
+  // Every necklace is a pendant, so the two listings were the same page.
+  '/necklaces': '/pendants',
   '/festina-watches': '/festina', '/briston-watches': '/briston', '/roamer-watches': '/roamer',
   '/collections/festina-classic-collection': '/festina',
   '/collections/briston-heritage-collection': '/briston',
@@ -189,6 +190,9 @@ const MOVED_PAGES = {
   // WITHDRAWN_DESIGNS in Server/controllers/weddingCatalogueController.js.
   '/wedding-rings/dc301': '/wedding-rings', '/wedding-rings/m141': '/wedding-rings', '/wedding-rings/dc149': '/wedding-rings',
   '/wedding/dc301': '/wedding-rings', '/wedding/m141': '/wedding-rings', '/wedding/dc149': '/wedding-rings',
+  // 1505268 renamed from the misspelt "Appetite" to "Apatite" (client tracker, Dec 2026).
+  '/earrings/appetite-diamond-stud-cluster-earrings-in-9ct-yellow-gold': '/earrings/apatite-diamond-stud-cluster-earrings-in-9ct-yellow-gold',
+  '/jewellery/appetite-diamond-stud-cluster-earrings-in-9ct-yellow-gold': '/earrings/apatite-diamond-stud-cluster-earrings-in-9ct-yellow-gold',
 };
 // Real pages that shouldn't appear in search (account, basket, legacy duplicates).
 const NOINDEX = /^\/(cart|checkout|thank-you|account|orders|favorites|verify-email|auth|admin|secure-viewing|products|product|diamonds)(\/|$)/;
@@ -535,7 +539,7 @@ async function buildSitemapNow() {
 const NAV = [['Engagement', '/engagement-rings'], ['Wedding', '/wedding-rings'], ['Jewellery', '/jewellery'], ['Watches', '/watches'],
   ['Bespoke', '/bespoke-design'], ['Our story', '/our-story'], ['Services', '/services'], ['Journal', '/blog/']];
 const FOOT = [
-  ['Shop', [['Engagement rings', '/engagement-rings'], ['Wedding bands', '/wedding-rings'], ['Fine jewellery', '/jewellery'], ['Earrings', '/earrings'], ['Necklaces', '/necklaces'], ['Bracelets', '/bracelets'], ['Watches', '/watches'], ['All rings', '/rings']]],
+  ['Shop', [['Engagement rings', '/engagement-rings'], ['Wedding bands', '/wedding-rings'], ['Fine jewellery', '/jewellery'], ['Earrings', '/earrings'], ['Pendants', '/pendants'], ['Bracelets', '/bracelets'], ['Watches', '/watches'], ['All rings', '/rings']]],
   ['Services', [['Bespoke design', '/bespoke-design'], ['Portfolio', '/portfolio'], ['Services & aftercare', '/services'], ['Repairs & aftercare', '/repairs'], ['Book an appointment', '/book-appointment'], ['Visit us', '/visit-us'], ['Contact', '/contact']]],
   ['Help', [['Delivery', '/delivery'], ['Returns & refunds', '/returns'], ['Warranty', '/warranty'], ['FAQs', '/faqs'], ['Customer service', '/customer-service']]],
   ['Guides', [['Ring size guide', '/ring-size-guide'], ['Diamond guide', '/diamond-guide'], ['Gemstone guide', '/gemstone-guide'], ['Birthstone guide', '/birthstone-guide'], ['Hallmark guide', '/hallmark-guide'], ['Jewellery care', '/jewellery-care']]],
@@ -618,7 +622,7 @@ async function bodyFor(pathname, head) {
     const [eng, rings] = await Promise.all([categoryProducts(['engagement-rings']), categoryProducts(['rings'])]);
     const ready = rings.filter((r) => r.is_live_stock).slice(0, 8);
     return `${h1('McCulloch Jewellers — engagement rings, fine jewellery and watches in Beeston, Nottingham')}<p>${esc(DEFAULT_DESC)}</p>`
-      + `<h2>Shop</h2>${linkList([['Engagement rings', '/engagement-rings'], ['Wedding rings', '/wedding-rings'], ['All rings', '/rings'], ['Earrings', '/earrings'], ['Necklaces & pendants', '/necklaces'], ['Bracelets', '/bracelets'], ['Fine jewellery', '/jewellery'], ['Watches', '/watches'], ['Bespoke design', '/bespoke-design']])}`
+      + `<h2>Shop</h2>${linkList([['Engagement rings', '/engagement-rings'], ['Wedding rings', '/wedding-rings'], ['All rings', '/rings'], ['Earrings', '/earrings'], ['Pendants', '/pendants'], ['Bracelets', '/bracelets'], ['Fine jewellery', '/jewellery'], ['Watches', '/watches'], ['Bespoke design', '/bespoke-design']])}`
       + (eng.length ? `<h2>Engagement rings</h2>${cardList(eng.slice(0, 8).map(productCard))}<p><a href="/engagement-rings">See all engagement rings</a></p>` : '')
       + (ready.length ? `<h2>Ready to ship</h2>${cardList(ready.map(productCard))}<p><a href="/rings?availability=live">See all ready-to-ship rings</a></p>` : '')
       + storeBlock;
@@ -795,7 +799,7 @@ function categoryFor(words) {
   if (has(/ (wedding|bands?|court) /)) return '/wedding-rings';
   if (has(/ (earrings?|studs?|hoops?|drops?|creoles?) /)) return '/earrings';
   if (has(/ (bracelets?|bangles?|anklets?) /)) return '/bracelets';
-  if (has(/ (pendants?|necklaces?|necklets?|lockets?|chains?|crosses|cross|charms?|chokers?) /)) return '/necklaces';
+  if (has(/ (pendants?|necklaces?|necklets?|lockets?|chains?|crosses|cross|charms?|chokers?) /)) return '/pendants';
   if (has(/ (rings?|signets?|eternity|cluster|trilogy|halo) /)) return '/rings';
   return '/jewellery';
 }

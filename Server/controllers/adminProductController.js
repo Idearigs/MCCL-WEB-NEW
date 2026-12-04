@@ -231,7 +231,7 @@ const getProductById = async (req, res) => {
         {
           model: ProductImage,
           as: 'images',
-          attributes: ['id', 'image_url', 'alt_text', 'is_primary', 'sort_order', 'metal_id', 'is_metal_preview', 'diamond_size_id', 'is_diamond_size_preview'],
+          attributes: ['id', 'image_url', 'alt_text', 'is_primary', 'sort_order', 'metal_id', 'is_metal_preview', 'diamond_size_id', 'is_diamond_size_preview', 'gemstone_type'],
           order: [['sort_order', 'ASC']]
         },
         {
@@ -752,7 +752,7 @@ const updateProduct = async (req, res) => {
         {
           model: ProductImage,
           as: 'images',
-          attributes: ['id', 'image_url', 'alt_text', 'is_primary', 'sort_order', 'metal_id', 'is_metal_preview', 'diamond_size_id', 'is_diamond_size_preview'],
+          attributes: ['id', 'image_url', 'alt_text', 'is_primary', 'sort_order', 'metal_id', 'is_metal_preview', 'diamond_size_id', 'is_diamond_size_preview', 'gemstone_type'],
           order: [['sort_order', 'ASC']]
         },
         {
@@ -998,7 +998,7 @@ const patchProductVideo = async (req, res) => {
   }
 };
 
-// Patch a single product image's metadata (metal_id, sort_order, is_primary, alt_text, diamond size).
+// Patch a single product image's metadata (metal_id, sort_order, is_primary, alt_text, diamond size, gemstone).
 const patchProductImage = async (req, res) => {
   try {
     const { ProductImage, ProductDiamondSizes } = getModelInstance();
@@ -1010,7 +1010,9 @@ const patchProductImage = async (req, res) => {
       const offered = await ProductDiamondSizes.findOne({ where: { product_id: id, diamond_size_id: req.body.diamond_size_id } });
       if (!offered) return res.status(400).json({ success: false, message: 'This product does not offer that diamond size' });
     }
-    const allowed = ['metal_id', 'sort_order', 'is_primary', 'alt_text', 'is_metal_preview', 'diamond_size_id', 'is_diamond_size_preview'];
+    const allowed = ['metal_id', 'sort_order', 'is_primary', 'alt_text', 'is_metal_preview', 'diamond_size_id', 'is_diamond_size_preview', 'gemstone_type'];
+    // A gemstone tag is free text matched to the variants' gemstone_type; blank clears it.
+    if ('gemstone_type' in req.body) req.body.gemstone_type = String(req.body.gemstone_type || '').trim().slice(0, 40) || null;
     const patch = {};
     for (const k of allowed) if (k in req.body) patch[k] = req.body[k];
     await img.update(patch);

@@ -10,10 +10,17 @@ import { getMediaUrl } from "../config/api";
 import { T, FONT_DISPLAY, FONT_LOGO, FONT_BODY } from "../components/home-v2/tokens";
 import { GROUND, TILE } from "../components/home-v2/listingShared";
 import PaymentBadges from "../components/PaymentBadges";
+import { ArrowRight, Gift, Lock, MapPin, PenLine, Phone, ShieldCheck, Truck, User } from "lucide-react";
 
 /**
- * Checkout, light redesign (Nov 2026). A stripped header, four numbered steps that open one
- * at a time and fold to a one-line summary when done, boxed fields with visible labels, and
+ * Checkout, reassurance redesign (Dec 2026, client reference "checkout.jpg"). A stripped header,
+ * a strip of delivery promises, a five-stage progress bar, guest checkout as the obvious default
+ * in step 1 (with a separate log-in for returning customers), four numbered steps that open one
+ * at a time and fold to a one-line summary when done, and a right column holding the order
+ * summary above a packaging photo with the delivery reassurances and how to reach us.
+ *
+ * Earlier: checkout, light redesign (Nov 2026). A stripped header, four numbered steps that open
+ * one at a time and fold to a one-line summary when done, boxed fields with visible labels, and
  * the order summary on the page's one sand panel.
  *
  * ALL Stripe / order / pixel logic is preserved verbatim from the previous version; only the
@@ -49,7 +56,48 @@ const PAYMENT_OPTIONS = [
   { id: "transfer", name: "Bank transfer", note: "Arranged with us by telephone or email" },
 ];
 
-const ASSURANCES = ["Complimentary insured delivery", "30-day returns on ready-to-ship", "Lifetime aftercare & servicing"];
+// Shown under the order total. The returns line is reworded when the bag holds earrings.
+const RETURNS_ASSURANCE = "30-day returns on ready-to-ship";
+const ASSURANCES = [RETURNS_ASSURANCE, "1-year warranty against manufacturing faults", "Aftercare & servicing"];
+
+// Earrings returns rule (Returns policy: earrings are excluded for hygiene reasons).
+const HYGIENE_NOTE = "For hygiene reasons, earrings cannot be returned once the hygiene seal has been broken, unless they are faulty or not as described. Your statutory rights are unaffected.";
+// Cart lines carry the product category from the product page; older bags and lines added from
+// a saved list do not, so fall back to the product URL and the name.
+const isEarring = (item: any): boolean =>
+  /earring/i.test(item.category || "") || /^\/earrings\//i.test(item.productUrl || "") || /\bearrings?\b/i.test(item.name || "");
+
+// The packaging photo in the reassurance panel. One place to swap it for a dedicated packaging shot.
+// Currently: the McCulloch gift bag being handed over at the Beeston showroom counter.
+const PACKAGING_IMAGE = {
+  src: "/images/promise-section.jpg",
+  alt: "A McCulloch gift bag being handed to a customer at our Beeston showroom",
+  position: "50% 72%", // where the bag sits in the frame
+  zoom: 1.6,           // crop in on the bag
+};
+
+// Every line below is taken from the Delivery page (content/infoPages.ts) or is how the site works.
+const STRIP = [
+  { Icon: ShieldCheck, long: "Secure checkout", short: "Secure checkout" },
+  { Icon: Truck, long: "Complimentary insured & tracked UK delivery", short: "Free insured UK delivery" },
+  { Icon: Gift, long: "Carefully inspected & packaged", short: "Carefully packaged" },
+];
+const CONFIDENCE = [
+  { Icon: ShieldCheck, title: "Insured delivery", text: "UK deliveries travel by Royal Mail Special Delivery, a fully tracked and insured service." },
+  { Icon: Truck, title: "Complimentary tracked UK delivery", text: "We send your Royal Mail tracking number by email or text as soon as your order is on its way." },
+  { Icon: PenLine, title: "Signature on delivery", text: "A signature is normally required on arrival, for added peace of mind." },
+  { Icon: Gift, title: "Carefully prepared & packaged", text: "Every order is carefully prepared, inspected and packaged before it leaves us." },
+  { Icon: Lock, title: "Secure payment", text: "Card payments are encrypted and processed by Stripe. We never see or store your full card number." },
+];
+const PROGRESS = ["Contact details", "Delivery address", "Delivery method", "Payment", "Order confirmation"];
+const SHOP = {
+  tel: "0115 925 7552",
+  telHref: "tel:01159257552",
+  email: "has@mccullochjewellers.co.uk",
+  hours: "Monday – Saturday, 9:30\u00a0am – 5:00\u00a0pm",
+  closed: "Sunday closed",
+  address: "7 The Square, Beeston, Nottingham NG9 2JG",
+};
 
 
 // ── Payment Form (Stripe) — logic unchanged, presentation restyled ──────────
@@ -301,7 +349,7 @@ const CheckoutV2 = (): JSX.Element => {
   const [showAuthModal, setShowAuthModal] = useState(false);
 
   // Accordion: which step is open, and how far the customer has progressed
-  const STEP_LABELS = ["Contact", "Delivery address", "Delivery method", "Payment"];
+  const STEP_LABELS = ["Contact details", "Delivery address", "Delivery method", "Payment"];
   const [activeStep, setActiveStep] = useState(0);
   const [reached, setReached] = useState(0);
   const [sumOpen, setSumOpen] = useState(false); // mobile summary bar
@@ -345,6 +393,7 @@ const CheckoutV2 = (): JSX.Element => {
   const total = subtotal + deliveryCost;
   const vat = Math.round(total - total / 1.2); // display-only, inclusive
   const pieces = cartItems.reduce((c, item) => c + item.quantity, 0);
+  const hasEarrings = cartItems.some(isEarring);
 
   const handleSuccess = (data: any) => {
     setOrderData(data);
@@ -413,7 +462,7 @@ const CheckoutV2 = (): JSX.Element => {
   const del = DELIVERY_OPTIONS.find((d) => d.id === delivery)!;
   const pay = PAYMENT_OPTIONS.find((p) => p.id === payment)!;
   const summaries = [
-    email,
+    isAuthenticated ? email : (email ? `Guest checkout, ${email}` : ""),
     [[firstName, lastName].filter(Boolean).join(" "), address, postalCode].filter(Boolean).join(", "),
     `${del.name}, ${del.price === 0 ? "free" : money(del.price)}`,
     pay.name,
@@ -478,7 +527,8 @@ const CheckoutV2 = (): JSX.Element => {
       <div className="co-sumline" data-sum={i}>{summaries[i]}</div>
       <div className="co-body">
         {children}
-        {activeStep === i && stepError && <div className="co-error" role="alert" style={{ marginTop: 18 }}>{stepError}</div>}
+        {/* Step 1 shows its message inside the guest / signed-in card, next to the email field. */}
+        {activeStep === i && i !== 0 && stepError && <div className="co-error" role="alert" style={{ marginTop: 18 }}>{stepError}</div>}
       </div>
     </section>
   );
@@ -528,41 +578,169 @@ const CheckoutV2 = (): JSX.Element => {
     </div>
   );
 
+  // ── Progress bar: stages 1–4 follow the open step; stage 5 lights once the order is confirmed ──
+  const progressAt = successMessage ? 4 : activeStep;
+  const progressState = (i: number): "current" | "done" | "todo" =>
+    i === progressAt ? "current" : (successMessage ? i < 4 : i < reached) ? "done" : "todo";
+  const tick = (w = 12) => (
+    <svg width={w} height={Math.round(w * 0.84)} viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5.2l3.2 3.2L11 1.4" stroke="currentColor" strokeWidth="1.4" /></svg>
+  );
+  const progress = () => (
+    <nav className="co-prog" aria-label="Checkout progress">
+      <ol>
+        {PROGRESS.map((label, i) => {
+          const st = progressState(i);
+          const inner = (
+            <>
+              <span className="co-prog-dot">{st === "done" ? tick(11) : i + 1}</span>
+              <span className="co-prog-label">{label}{st === "done" && <span className="co-sr">, completed</span>}</span>
+            </>
+          );
+          return (
+            <li key={label} data-state={st} aria-current={st === "current" ? "step" : undefined}>
+              {st === "done" && i < 4 && !successMessage
+                ? <button type="button" className="co-prog-in" onClick={() => editStep(i)}>{inner}</button>
+                : <span className="co-prog-in">{inner}</span>}
+            </li>
+          );
+        })}
+      </ol>
+      <p className="co-prog-now" aria-hidden="true">Step {progressAt + 1} of {PROGRESS.length} · {PROGRESS[progressAt]}</p>
+    </nav>
+  );
+
+  // Earrings returns rule, shown with the returns assurance whenever the bag holds earrings.
+  const earringNote = () => (hasEarrings ? <p className="co-hygiene" role="note" data-hygiene>{HYGIENE_NOTE}</p> : null);
+
+  const assurances = () => (
+    <div className="co-assure-wrap">
+      <ul className="co-assure">
+        {ASSURANCES.map((a) => (
+          <li key={a}>
+            <svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5.2l3.2 3.2L11 1.4" stroke={T.gold} strokeWidth="1.3" /></svg>
+            {/* With earrings in the bag the 30-day line must not read as covering them. */}
+            {a === RETURNS_ASSURANCE && hasEarrings ? `${a} (earrings: see note below)` : a}
+          </li>
+        ))}
+      </ul>
+      {earringNote()}
+    </div>
+  );
+
+  const summaryCard = () => (
+    <div className="co-sumcard">
+      <h2>Your order</h2>
+      {lines()}
+      <div style={{ marginTop: 18 }}>{totals()}</div>
+      <div className="co-total"><span>Total</span><span>{money(total)}</span></div>
+      {assurances()}
+    </div>
+  );
+
+  const confidence = () => (
+    <section className="co-conf" aria-label="Delivery and reassurance">
+      <div className="co-conf-img">
+        <img
+          src={PACKAGING_IMAGE.src}
+          alt={PACKAGING_IMAGE.alt}
+          loading="lazy"
+          style={{ objectPosition: PACKAGING_IMAGE.position, transform: `scale(${PACKAGING_IMAGE.zoom})`, transformOrigin: PACKAGING_IMAGE.position }}
+        />
+      </div>
+      <div className="co-conf-in">
+        <h2>Your jewellery,<span>delivered with complete confidence</span></h2>
+        <ul className="co-feat">
+          {CONFIDENCE.map(({ Icon, title, text }) => (
+            <li key={title}>
+              <Icon size={30} strokeWidth={1.1} color={T.gold} aria-hidden="true" />
+              <span>
+                <strong>{title}</strong>
+                <span className="co-feat-text">{text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="co-help">
+          <Phone size={28} strokeWidth={1.1} color={T.gold} aria-hidden="true" />
+          <div>
+            <h3>Need assistance?</h3>
+            <p>Our jewellery team is here to help with your purchase.</p>
+            <p><a href={SHOP.telHref} className="co-u">{SHOP.tel}</a></p>
+            <p><a href={`mailto:${SHOP.email}`} className="co-u">{SHOP.email}</a></p>
+            <p className="co-hours">{SHOP.hours}<br />{SHOP.closed}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+
   const pageX = "clamp(20px, 4vw, 56px)";
 
   return (
     <div className="co" style={{ minHeight: "100vh", background: GROUND, fontFamily: FONT_BODY, color: T.text, overflowX: "clip" }}>
       <style>{`
         .co a { color: inherit; text-decoration: none; }
+        .co .co-u { border-bottom: 1px solid ${T.ruleStrong}; transition: border-color 0.2s ease; }
+        .co .co-u:hover { border-bottom-color: ${T.gold}; }
         @keyframes coSpin { to { transform: rotate(360deg) } }
         .co-spin { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(248,246,240,0.35); border-top-color: ${T.cream}; animation: coSpin 0.7s linear infinite; }
 
-        .co-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 20px ${pageX}; background: ${T.cream}; border-bottom: 1px solid ${T.line}; }
+        /* stripped header + promise strip */
+        .co-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 20px ${pageX}; background: ${GROUND}; border-bottom: 1px solid ${T.line}; }
         .co-word { font-family: ${FONT_LOGO}; font-size: 25px; letter-spacing: 0.16em; line-height: 1; color: ${T.text}; text-align: center; }
         .co-secure { justify-self: end; display: inline-flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: ${T.text}; }
+        .co-strip { list-style: none; margin: 0; display: flex; justify-content: center; align-items: center; padding: 13px ${pageX}; background: ${T.cream}; border-bottom: 1px solid ${T.line}; }
+        .co-strip li { display: flex; align-items: center; gap: 10px; padding: 2px clamp(14px, 2.6vw, 38px); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: ${T.text}; line-height: 1.35; }
+        .co-strip li + li { border-left: 1px solid ${T.ruleStrong}; }
+        .co-strip svg { flex: none; }
+        .co-strip .s { display: none; }
 
         .co-link { cursor: pointer; background: transparent; border: 0; border-bottom: 1px solid ${T.ruleStrong}; padding: 0 0 3px; font-family: ${FONT_BODY}; font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase; color: ${T.text}; transition: border-color 0.2s ease; }
         .co-link:hover { border-bottom-color: ${T.gold}; }
-        .co-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 17px 34px; background: ${T.ink}; color: ${T.cream}; border: 0; cursor: pointer; font-family: ${FONT_BODY}; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; transition: background 0.3s ease; }
+        .co-btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; padding: 17px 34px; background: ${T.ink}; color: ${T.cream}; border: 0; cursor: pointer; font-family: ${FONT_BODY}; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; transition: background 0.3s ease; }
         .co-btn:hover { background: ${T.text}; }
+        .co-btn.co-wide { width: 100%; padding: 19px 24px; font-size: 12.5px; letter-spacing: 0.18em; }
         .co-place { width: 100%; margin-top: 20px; }
 
-        .co-grid { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(380px, 0.82fr); min-height: calc(100vh - 66px); }
-        .co-left { padding: clamp(30px, 4vw, 60px) ${pageX} clamp(56px, 6vw, 96px); min-width: 0; }
-        .co-form { max-width: 600px; margin: 0 auto; }
-        .co-h1 { font-family: ${FONT_DISPLAY}; font-weight: 400; font-size: clamp(32px, 3.4vw, 44px); line-height: 1.1; margin: 0 0 clamp(24px, 3vw, 38px); color: ${T.text}; }
+        /* page frame */
+        .co-wrap { max-width: 1280px; margin: 0 auto; padding: clamp(30px, 4vw, 56px) ${pageX} clamp(56px, 6vw, 96px); }
+        .co-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); gap: clamp(36px, 5vw, 76px); align-items: start; }
+        .co-left { min-width: 0; }
+        .co-h1 { font-family: ${FONT_DISPLAY}; font-weight: 400; font-size: clamp(34px, 3.6vw, 48px); line-height: 1.1; margin: 0 0 clamp(22px, 2.6vw, 32px); color: ${T.text}; }
+
+        /* five-stage progress bar */
+        .co-prog { margin: 0 0 6px; padding-bottom: clamp(22px, 2.6vw, 30px); border-bottom: 1px solid ${T.line}; }
+        .co-prog ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+        .co-prog li { position: relative; display: flex; justify-content: center; }
+        .co-prog li::before, .co-prog li::after { content: ""; position: absolute; top: 15px; height: 1px; background: ${T.ruleStrong}; }
+        .co-prog li::before { left: 0; right: 50%; }
+        .co-prog li::after { left: 50%; right: 0; }
+        .co-prog li:first-child::before, .co-prog li:last-child::after { display: none; }
+        .co-prog li[data-state="done"]::before, .co-prog li[data-state="done"]::after, .co-prog li[data-state="current"]::before { background: ${T.gold}; }
+        .co-prog-in { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 4px; background: transparent; border: 0; font-family: ${FONT_BODY}; color: ${T.text}; text-align: center; cursor: default; }
+        button.co-prog-in { cursor: pointer; }
+        .co-prog-dot { width: 31px; height: 31px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; background: ${GROUND}; border: 1px solid ${T.ruleStrong}; color: ${T.text}; }
+        .co-prog li[data-state="current"] .co-prog-dot { background: ${T.ink}; border-color: ${T.ink}; color: ${T.cream}; }
+        .co-prog li[data-state="done"] .co-prog-dot { border-color: ${T.gold}; color: ${T.gold}; }
+        .co-prog-label { font-size: 12.5px; line-height: 1.3; color: ${T.textMuted}; }
+        .co-prog li[data-state="current"] .co-prog-label { color: ${T.text}; font-weight: 500; }
+        button.co-prog-in:hover .co-prog-label { color: ${T.text}; }
+        .co-prog-now { display: none; }
+        .co-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
         /* steps: everything is driven by data-state = active | done | todo */
         .co-step { border-top: 1px solid ${T.line}; padding: 24px 0; }
+        .co-prog + .co-step { border-top: 0; }
         .co-step:last-of-type { border-bottom: 1px solid ${T.line}; }
-        .co-stephead { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 16px; }
-        .co-stephead h2 { font-family: ${FONT_DISPLAY}; font-weight: 400; font-size: 21px; line-height: 1.2; margin: 0; color: ${T.text}; }
-        .co-num { width: 30px; height: 30px; border-radius: 50%; border: 1px solid ${T.ruleStrong}; display: flex; align-items: center; justify-content: center; font-size: 13px; color: ${T.text}; }
+        .co-stephead { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 16px; }
+        .co-stephead h2 { font-family: ${FONT_DISPLAY}; font-weight: 400; font-size: 23px; line-height: 1.2; margin: 0; color: ${T.text}; }
+        .co-num { width: 32px; height: 32px; border-radius: 50%; border: 1px solid ${T.ruleStrong}; display: flex; align-items: center; justify-content: center; font-size: 13px; color: ${T.text}; }
         .co-num b { font-weight: 400; }
         .co-num svg { display: none; }
         .co-edit, .co-sumline, .co-body { display: none; }
-        .co-sumline { margin: 6px 0 0 46px; font-size: 14px; color: ${T.textMuted}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .co-body { margin: 22px 0 6px 46px; }
+        .co-sumline { margin: 6px 0 0 48px; font-size: 14px; color: ${T.textMuted}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .co-body { margin: 22px 0 6px 48px; }
+        .co-step[data-step="0"] .co-body { margin-left: 0; }
         .co-step[data-state="active"] .co-num { background: ${T.ink}; border-color: ${T.ink}; color: ${T.cream}; }
         .co-step[data-state="active"] .co-body { display: block; }
         .co-step[data-state="done"] .co-num { border-color: ${T.gold}; }
@@ -571,6 +749,20 @@ const CheckoutV2 = (): JSX.Element => {
         .co-step[data-state="done"] .co-edit { display: inline-block; }
         .co-step[data-state="done"] .co-sumline { display: block; }
         .co-step[data-state="todo"] h2 { color: ${T.textMuted}; }
+
+        /* step 1: guest checkout first, log-in second */
+        .co-guest { padding: clamp(22px, 3vw, 34px); background: ${T.cream}; border: 1px solid rgba(168,129,60,0.5); }
+        .co-guest-head { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 18px; align-items: start; margin-bottom: 24px; }
+        .co-guest-head svg { margin-top: 2px; }
+        .co-guest-head h3 { font-family: ${FONT_DISPLAY}; font-weight: 400; font-size: clamp(23px, 2.4vw, 28px); line-height: 1.2; margin: 0 0 8px; color: ${T.text}; overflow-wrap: anywhere; }
+        .co-guest-head p { margin: 0; font-size: 14.5px; line-height: 1.6; color: ${T.textMuted}; overflow-wrap: anywhere; }
+        .co-req { color: #8F3222; }
+        .co-guest .co-check { margin-bottom: 24px; }
+        .co-or-guest { margin: 22px 0; }
+        .co-login { width: 100%; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 17px 20px; background: transparent; border: 1px solid ${T.text}; cursor: pointer; font-family: ${FONT_BODY}; color: ${T.text}; text-align: left; transition: background 0.2s ease; }
+        .co-login:hover { background: ${T.cream}; }
+        .co-login b { display: block; font-weight: 400; font-size: 12.5px; letter-spacing: 0.18em; text-transform: uppercase; }
+        .co-login small { display: block; margin-top: 5px; font-size: 13.5px; color: ${T.textMuted}; }
 
         /* fields */
         .co-label { display: block; font-size: 13px; color: ${T.text}; margin-bottom: 7px; }
@@ -602,10 +794,10 @@ const CheckoutV2 = (): JSX.Element => {
         .co-error { padding: 14px 16px; background: #FBEDEA; border: 1px solid #E4C4BD; font-size: 14px; line-height: 1.6; color: #8F3222; white-space: pre-line; }
         .co-ok { padding: 14px 16px; background: #EDF3EC; border: 1px solid #C3D6BD; font-size: 14px; line-height: 1.6; color: #31662A; margin-top: 16px; }
 
-        /* summary: the page's one sand panel. Only full-strength text sits on sand. */
-        .co-side { background: ${T.sand}; border-left: 1px solid ${T.line}; padding: clamp(30px, 4vw, 60px) clamp(24px, 3vw, 48px); }
-        .co-sticky { position: sticky; top: 36px; max-width: 460px; }
-        .co-side h2, .co-msum h2 { font-family: ${FONT_DISPLAY}; font-weight: 400; font-size: 24px; margin: 0 0 14px; color: ${T.text}; }
+        /* right column: order summary on the page's one sand panel, then the reassurance card */
+        .co-side { display: grid; gap: 24px; align-content: start; min-width: 0; }
+        .co-sumcard { background: ${T.sand}; padding: clamp(22px, 2.4vw, 32px); }
+        .co-sumcard h2, .co-msum h2 { font-family: ${FONT_DISPLAY}; font-weight: 400; font-size: 24px; margin: 0 0 14px; color: ${T.text}; }
         .co-line { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid ${T.ruleStrong}; }
         .co-thumb { position: relative; display: block; width: 72px; aspect-ratio: 1 / 1.1; background: ${GROUND}; overflow: hidden; }
         .co-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 8%; mix-blend-mode: multiply; }
@@ -615,17 +807,58 @@ const CheckoutV2 = (): JSX.Element => {
         .co-total { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-top: 18px; margin-top: 18px; border-top: 1px solid ${T.ruleStrong}; }
         .co-total span:first-child { font-size: 11.5px; letter-spacing: 0.18em; text-transform: uppercase; }
         .co-total span:last-child { font-family: ${FONT_DISPLAY}; font-size: 32px; line-height: 1; }
-        .co-assure { list-style: none; margin: 26px 0 0; padding: 22px 0 0; border-top: 1px solid ${T.ruleStrong}; display: grid; gap: 11px; }
-        .co-assure li { display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: ${T.text}; }
+        .co-assure-wrap { margin-top: 24px; padding-top: 20px; border-top: 1px solid ${T.ruleStrong}; }
+        .co-assure { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; }
+        .co-assure li { display: flex; align-items: baseline; gap: 12px; font-size: 13.5px; line-height: 1.5; color: ${T.text}; }
+        .co-assure li svg { flex: none; }
+        .co-hygiene { margin: 16px 0 0; padding: 12px 14px; border-left: 2px solid ${T.gold}; background: rgba(255,255,255,0.6); font-size: 13px; line-height: 1.6; color: ${T.text}; }
 
-        .co-msum, .co-massure { display: none; }
+        .co-conf { background: ${T.cream}; border: 1px solid ${T.line}; overflow: hidden; }
+        .co-conf-img { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: ${T.sand}; }
+        .co-conf-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .co-conf-in { padding: clamp(22px, 2.4vw, 30px); }
+        .co-conf h2 { font-family: ${FONT_DISPLAY}; font-weight: 400; font-size: 27px; line-height: 1.2; margin: 0; color: ${T.text}; }
+        .co-conf h2 span { display: block; font-size: 21px; margin-top: 2px; }
+        .co-feat { list-style: none; margin: 20px 0 0; padding: 0; }
+        .co-feat li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 18px; align-items: start; padding: 16px 0; border-top: 1px solid ${T.line}; }
+        .co-feat strong { display: block; font-family: ${FONT_DISPLAY}; font-weight: 400; font-size: 17px; line-height: 1.3; color: ${T.text}; }
+        .co-feat-text { display: block; margin-top: 4px; font-size: 13.5px; line-height: 1.55; color: ${T.textMuted}; }
+        .co-help { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 18px; align-items: start; padding-top: 20px; border-top: 1px solid ${T.line}; }
+        .co-help h3 { font-family: ${FONT_DISPLAY}; font-weight: 400; font-size: 21px; line-height: 1.2; margin: 0 0 8px; color: ${T.text}; }
+        .co-help p { margin: 0 0 6px; font-size: 14px; line-height: 1.55; color: ${T.text}; overflow-wrap: anywhere; }
+        .co-help .co-hours { margin-top: 10px; color: ${T.textMuted}; }
+
+        /* bottom trust strip: only claims that are true */
+        /* extra room underneath so the floating chat button never sits on the last line */
+        .co-trust { list-style: none; margin: 0; display: flex; justify-content: center; flex-wrap: wrap; row-gap: 10px; padding: 22px ${pageX} 92px; background: ${T.cream}; border-top: 1px solid ${T.line}; }
+        .co-trust li { display: flex; align-items: center; gap: 10px; padding: 3px clamp(16px, 2.6vw, 38px); font-size: 13.5px; line-height: 1.5; color: ${T.text}; }
+        .co-trust li + li { border-left: 1px solid ${T.ruleStrong}; }
+        .co-trust svg { flex: none; }
+
+        .co-msum, .co-mside { display: none; }
         @media (max-width: 940px) {
-          .co-grid { grid-template-columns: 1fr; min-height: 0; }
+          .co-grid { grid-template-columns: 1fr; }
+          .co-left { max-width: 680px; width: 100%; margin: 0 auto; }
           .co-side { display: none; }
           .co-msum { display: block; background: ${T.sand}; border-bottom: 1px solid ${T.line}; }
           .co-msum > button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px ${pageX}; background: transparent; border: 0; cursor: pointer; font-family: ${FONT_BODY}; color: ${T.text}; }
           .co-msum-in { padding: 0 ${pageX} 22px; }
-          .co-massure { display: grid; border-top: 0; padding-top: 0; margin-top: 34px; }
+          .co-mside { display: grid; gap: 30px; margin-top: 34px; }
+          .co-mside .co-assure-wrap { margin-top: 0; padding-top: 0; border-top: 0; }
+          .co-mside .co-hygiene { background: ${T.cream}; }
+          .co-mside .co-conf-img { aspect-ratio: 16 / 9; }
+          .co-strip li { font-size: 10.5px; letter-spacing: 0.12em; }
+          .co-strip .l { display: none; }
+          .co-strip .s { display: inline; }
+        }
+        @media (max-width: 600px) {
+          .co-strip { padding: 11px 6px; align-items: flex-start; }
+          .co-strip li { flex: 1; flex-direction: column; gap: 6px; padding: 0 6px; text-align: center; font-size: 9.5px; letter-spacing: 0.1em; }
+        }
+        @media (max-width: 760px) {
+          .co-trust { flex-direction: column; align-items: center; }
+          .co-trust li { justify-content: center; text-align: center; }
+          .co-trust li + li { border-left: 0; }
         }
         @media (max-width: 600px) {
           .co-top { grid-template-columns: auto 1fr; padding: 16px ${pageX}; }
@@ -635,6 +868,14 @@ const CheckoutV2 = (): JSX.Element => {
           .co-body, .co-sumline { margin-left: 0; }
           .co-btn { width: 100%; }
           .co-radio { padding: 16px 14px; gap: 12px; }
+          .co-prog-dot { width: 28px; height: 28px; font-size: 12px; }
+          .co-prog li::before, .co-prog li::after { top: 14px; }
+          .co-prog-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+          .co-prog-now { display: block; margin: 14px 0 0; font-size: 13px; text-align: center; color: ${T.text}; }
+          .co-guest-head { grid-template-columns: 30px minmax(0, 1fr); gap: 14px; }
+          .co-guest-head svg { width: 26px; height: 26px; }
+          .co-login { gap: 14px; padding: 15px 16px; }
+          .co-login b { letter-spacing: 0.14em; }
         }
       `}</style>
 
@@ -649,11 +890,22 @@ const CheckoutV2 = (): JSX.Element => {
       <header className="co-top">
         <span style={{ justifySelf: "start" }}><Link to="/cart" className="co-link">Back to bag</Link></span>
         <Link to="/" className="co-word" aria-label="McCulloch, home">McCulloch</Link>
-        <span className="co-secure">
-          <svg width="12" height="14" viewBox="0 0 12 14" fill="none" aria-hidden="true"><rect x="1" y="6" width="10" height="7.2" stroke={T.gold} /><path d="M3.4 6V4a2.6 2.6 0 015.2 0v2" stroke={T.gold} /></svg>
-          Secure checkout
-        </span>
+        <a href={SHOP.telHref} className="co-secure" aria-label={`Call us on ${SHOP.tel}`}>
+          <Phone size={13} strokeWidth={1.4} color={T.gold} aria-hidden="true" />
+          {SHOP.tel}
+        </a>
       </header>
+
+      {/* Promise strip */}
+      <ul className="co-strip" aria-label="Our promises">
+        {STRIP.map(({ Icon, long, short }) => (
+          <li key={long}>
+            <Icon size={18} strokeWidth={1.2} color={T.gold} aria-hidden="true" />
+            <span className="l">{long}</span>
+            <span className="s">{short}</span>
+          </li>
+        ))}
+      </ul>
 
       {/* Phone: order summary folds away under the header */}
       <div className="co-msum">
@@ -667,29 +919,70 @@ const CheckoutV2 = (): JSX.Element => {
         <div className="co-msum-in" data-msumbody style={{ display: sumOpen ? "block" : "none" }}>
           {lines()}
           {totals()}
+          {earringNote()}
         </div>
       </div>
 
-      <div className="co-grid">
-        {/* Left: the four steps */}
-        <div className="co-left">
-          <div className="co-form">
+      <div className="co-wrap">
+        <div className="co-grid">
+          {/* Left: progress and the four steps */}
+          <div className="co-left">
             <h1 className="co-h1">Checkout</h1>
+            {progress()}
 
-            {/* 1. Contact */}
+            {/* 1. Contact details: guest checkout is the default, log-in is the alternative */}
             {step(0, <>
               {!isAuthenticated ? (
-                <div style={{ marginBottom: 18, fontSize: 14, color: T.text }}>Already have an account? <button type="button" className="co-link" onClick={() => setShowAuthModal(true)} style={{ marginLeft: 6 }}>Log in</button></div>
+                <>
+                  <div className="co-guest" data-guest>
+                    <div className="co-guest-head">
+                      <User size={32} strokeWidth={1.1} color={T.gold} aria-hidden="true" />
+                      <div>
+                        <h3>Checkout as a guest</h3>
+                        <p>No account required. Simply enter your email address to continue with your purchase.</p>
+                      </div>
+                    </div>
+                    <label className="co-label" htmlFor="co-email">Email address <span className="co-req" aria-hidden="true">*</span></label>
+                    <input id="co-email" className="co-input" type="email" autoComplete="email" inputMode="email" aria-required="true" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+                    <label className="co-check">
+                      <input type="checkbox" checked={keepUpdated} onChange={(e) => setKeepUpdated(e.target.checked)} />
+                      Keep me up to date on new collections and private viewings
+                    </label>
+                    <button type="button" className="co-btn co-wide" data-next={0} onClick={() => goNext(0)}>
+                      Continue as guest <ArrowRight size={17} strokeWidth={1.3} aria-hidden="true" />
+                    </button>
+                    {activeStep === 0 && stepError && <div className="co-error" role="alert" style={{ marginTop: 16 }}>{stepError}</div>}
+                  </div>
+                  <div className="co-or co-or-guest"><span />or<span /></div>
+                  <button type="button" className="co-login" data-login onClick={() => setShowAuthModal(true)}>
+                    <User size={24} strokeWidth={1.2} aria-hidden="true" />
+                    <span>
+                      <b>Log in to your account</b>
+                      <small>For returning customers</small>
+                    </span>
+                  </button>
+                </>
               ) : (
-                user && <div style={{ marginBottom: 18, fontSize: 14, color: T.text }}>Signed in as {user.email}</div>
+                <div className="co-guest" data-signedin>
+                  <div className="co-guest-head">
+                    <User size={32} strokeWidth={1.1} color={T.gold} aria-hidden="true" />
+                    <div>
+                      <h3>Welcome back{user?.firstName ? `, ${user.firstName}` : ""}</h3>
+                      <p>Signed in as {user?.email}. We have filled in the details we hold for you.</p>
+                    </div>
+                  </div>
+                  <label className="co-label" htmlFor="co-email">Email for order updates</label>
+                  <input id="co-email" className="co-input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+                  <label className="co-check">
+                    <input type="checkbox" checked={keepUpdated} onChange={(e) => setKeepUpdated(e.target.checked)} />
+                    Keep me up to date on new collections and private viewings
+                  </label>
+                  <button type="button" className="co-btn co-wide" data-next={0} onClick={() => goNext(0)}>
+                    Continue <ArrowRight size={17} strokeWidth={1.3} aria-hidden="true" />
+                  </button>
+                  {activeStep === 0 && stepError && <div className="co-error" role="alert" style={{ marginTop: 16 }}>{stepError}</div>}
+                </div>
               )}
-              <label className="co-label" htmlFor="co-email">Email</label>
-              <input id="co-email" className="co-input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-              <label className="co-check">
-                <input type="checkbox" checked={keepUpdated} onChange={(e) => setKeepUpdated(e.target.checked)} />
-                Keep me up to date on new collections and private viewings
-              </label>
-              <div style={{ marginTop: 24 }}><button type="button" className="co-btn" data-next={0} onClick={() => goNext(0)}>Continue</button></div>
             </>)}
 
             {/* 2. Delivery address */}
@@ -778,26 +1071,38 @@ const CheckoutV2 = (): JSX.Element => {
               )}
             </>)}
 
-            {/* Assurances (phone and tablet: there is no side column) */}
-            <ul className="co-assure co-massure">
-              {ASSURANCES.map((a) => <li key={a}><svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5.2l3.2 3.2L11 1.4" stroke={T.gold} strokeWidth="1.3" /></svg>{a}</li>)}
-            </ul>
+            {/* Phone and tablet: there is no side column, so the assurances and reassurance card follow the steps */}
+            <div className="co-mside">
+              {assurances()}
+              {confidence()}
+            </div>
           </div>
-        </div>
 
-        {/* Right: order summary */}
-        <aside className="co-side">
-          <div className="co-sticky">
-            <h2>Your order</h2>
-            {lines()}
-            <div style={{ marginTop: 18 }}>{totals()}</div>
-            <div className="co-total"><span>Total</span><span>{money(total)}</span></div>
-            <ul className="co-assure">
-              {ASSURANCES.map((a) => <li key={a}><svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5.2l3.2 3.2L11 1.4" stroke={T.gold} strokeWidth="1.3" /></svg>{a}</li>)}
-            </ul>
-          </div>
-        </aside>
+          {/* Right: order summary, then the reassurance card */}
+          <aside className="co-side">
+            {summaryCard()}
+            {confidence()}
+          </aside>
+        </div>
       </div>
+
+      {/* Bottom trust strip */}
+      <ul className="co-trust" aria-label="Buying from McCulloch">
+        <li>
+          <ShieldCheck size={18} strokeWidth={1.2} color={T.gold} aria-hidden="true" />
+          <Link to="/warranty" target="_blank" rel="noopener" className="co-u">1-year warranty against manufacturing faults</Link>
+        </li>
+        <li>
+          <MapPin size={18} strokeWidth={1.2} color={T.gold} aria-hidden="true" />
+          <span>Our showroom: {SHOP.address}</span>
+        </li>
+        <li>
+          <Link to="/delivery" target="_blank" rel="noopener" className="co-u">Delivery information</Link>
+          <span aria-hidden="true" style={{ color: T.ruleStrong }}>·</span>
+          <Link to="/returns" target="_blank" rel="noopener" className="co-u">Returns policy</Link>
+          <ArrowRight size={15} strokeWidth={1.3} aria-hidden="true" />
+        </li>
+      </ul>
     </div>
   );
 };

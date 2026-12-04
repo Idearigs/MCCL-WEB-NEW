@@ -8,6 +8,7 @@ import { CartProvider } from "./contexts/CartContext";
 import { UserAuthProvider } from "./contexts/UserAuthContext";
 import { FavoritesProvider } from "./contexts/FavoritesContext";
 import { usePixelPageView } from "./hooks/usePixelPageView";
+import { ListingVisit } from "./hooks/useListingState";
 
 // ── Eagerly loaded (tiny files or needed immediately) ──────────────────────
 import Index from "./pages/Index";
@@ -114,29 +115,31 @@ const AppRoutes = () => {
       <Route path="/checkout" element={<Checkout />} />
       <Route path="/thank-you" element={<ThankYou />} />
 
-      {/* Jewellery */}
-      <Route path="/jewellery" element={<Jewellery />} />
-      <Route path="/rings" element={<Rings />} />
-      <Route path="/engagement-rings" element={<EngagementRings />} />
-      <Route path="/wedding-rings" element={<WeddingRings />} />
-      <Route path="/wedding" element={<WeddingRings />} />
-      <Route path="/earrings" element={<JewelleryListing category="earrings" />} />
-      <Route path="/pendants" element={<JewelleryListing category="pendants" />} />
-      <Route path="/necklaces" element={<JewelleryListing category="necklaces" />} />
-      <Route path="/bracelets" element={<JewelleryListing category="bracelets" />} />
+      {/* Jewellery. Product listings sit in <ListingVisit> so that Back from a product brings
+          back that visit's filters, sort, products shown and scroll (hooks/useListingState.ts). */}
+      <Route path="/jewellery" element={<ListingVisit><Jewellery /></ListingVisit>} />
+      <Route path="/rings" element={<ListingVisit><Rings /></ListingVisit>} />
+      <Route path="/engagement-rings" element={<ListingVisit><EngagementRings /></ListingVisit>} />
+      <Route path="/wedding-rings" element={<ListingVisit><WeddingRings /></ListingVisit>} />
+      <Route path="/wedding" element={<ListingVisit><WeddingRings /></ListingVisit>} />
+      <Route path="/earrings" element={<ListingVisit><JewelleryListing category="earrings" /></ListingVisit>} />
+      <Route path="/pendants" element={<ListingVisit><JewelleryListing category="pendants" /></ListingVisit>} />
+      {/* Every necklace is a pendant: one page (/pendants). Product pages stay at /necklaces/:productId. */}
+      <Route path="/necklaces" element={<Navigate to="/pendants" replace />} />
+      <Route path="/bracelets" element={<ListingVisit><JewelleryListing category="bracelets" /></ListingVisit>} />
 
       {/* Watches */}
-      <Route path="/watches" element={<Watches />} />
-      <Route path="/roamer" element={<Roamer />} />
-      <Route path="/briston" element={<Briston />} />
-      <Route path="/festina" element={<Festina />} />
+      <Route path="/watches" element={<ListingVisit><Watches /></ListingVisit>} />
+      <Route path="/roamer" element={<ListingVisit><Roamer /></ListingVisit>} />
+      <Route path="/briston" element={<ListingVisit><Briston /></ListingVisit>} />
+      <Route path="/festina" element={<ListingVisit><Festina /></ListingVisit>} />
       <Route path="/festina-watches" element={<Navigate to="/festina" replace />} />
       <Route path="/briston-watches" element={<Navigate to="/briston" replace />} />
       <Route path="/roamer-watches" element={<Navigate to="/roamer" replace />} />
       <Route path="/collections/festina-classic-collection" element={<Navigate to="/festina" replace />} />
       <Route path="/collections/briston-heritage-collection" element={<Navigate to="/briston" replace />} />
       <Route path="/collections/roamer-swiss-tradition" element={<Navigate to="/roamer" replace />} />
-      <Route path="/collections/:collectionSlug" element={<WatchCollection />} />
+      <Route path="/collections/:collectionSlug" element={<ListingVisit><WatchCollection /></ListingVisit>} />
 
       {/* Product detail pages */}
       <Route path="/engagement-rings/:productId" element={<ProductDetailV2 />} />

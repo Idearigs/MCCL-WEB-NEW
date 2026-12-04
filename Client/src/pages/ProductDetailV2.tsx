@@ -90,6 +90,12 @@ const METAL_BASE_LABELS: Record<string, string> = {
   'rose-gold': 'Rose Gold',
   'platinum': 'Platinum',
 };
+// Global colour metal ids: product photos tagged with these follow the chosen gold colour.
+const VARIANT_COLOUR_METAL_ID: Record<string, string> = {
+  white: '99297e85-1558-40e3-9e32-be59384da430',
+  yellow: '39b04f2f-1d7f-442a-b1f6-dc355c7b5976',
+  rose: '15d201d9-089b-43d8-9306-85f61971ae44',
+};
 
 const ringSizes = [
   { value: 'A', label: 'UK Size A (US 0, EU 37.5)' },
@@ -211,6 +217,9 @@ const parseDescription = (text: string | undefined, productName?: string): { tag
   return out;
 };
 
+// The owner's wording for the earrings returns rule (also on /returns and at checkout).
+const EARRING_RETURNS = 'For hygiene reasons, earrings cannot be returned once the hygiene seal has been broken, unless they are faulty or not as described. Your statutory rights are unaffected.';
+
 const PD_X = 'clamp(20px, 4vw, 64px)';
 const PD_CSS = `
   .pd a { color: inherit; text-decoration: none; }
@@ -236,7 +245,7 @@ const PD_CSS = `
   .pd-slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 6% 8% 84px; mix-blend-mode: multiply; cursor: zoom-in; }
   .pd-slide video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   /* stock pieces are photographed, not rendered: the photograph fills the plate edge to edge */
-  .pd-plate.is-photo .pd-slide img { object-fit: cover; padding: 0; mix-blend-mode: normal; }
+  .pd-plate.is-photo .pd-slide img { object-fit: cover; padding: 0; mix-blend-mode: multiply; }
   .pd-index { position: absolute; left: ${PD_X}; right: clamp(20px, 3vw, 44px); bottom: 26px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
   .pd-index > div { display: flex; gap: clamp(18px, 2.4vw, 36px); }
   .pd-index button { position: relative; padding: 8px 0 10px; cursor: pointer; background: transparent; border: 0; font-family: ${FONT_BODY}; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: ${T.textMuted}; font-variant-numeric: tabular-nums; transition: color 0.3s ease; }
@@ -262,6 +271,7 @@ const PD_CSS = `
   .pd-save:hover { opacity: 0.55; }
   .pd-tagline { margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: ${T.textMuted}; }
   .pd-priceline { margin-top: 18px; }
+  .pd-chain { display: block; margin-top: 6px; font-size: 12.5px; letter-spacing: 0.06em; color: ${T.textMuted}; }
   .pd-price { font-family: ${FONT_BODY}; font-size: 20px; letter-spacing: 0.04em; line-height: 1.2; color: ${T.text}; font-variant-numeric: tabular-nums lining-nums; }
   .pd-bar-price { font-family: ${FONT_DISPLAY}; font-size: 30px; line-height: 1; color: ${T.text}; font-variant-numeric: tabular-nums lining-nums; }
   .pd-bar-price small { margin-left: 10px; font-family: ${FONT_BODY}; font-size: 12px; color: ${T.textMuted}; }
@@ -626,7 +636,7 @@ const ProductDetail = () => {
   }, [isLightboxOpen]);
 
   // Helper function to filter images and videos by selected metal AND diamond size
-  const getMetalSpecificMedia = (allImages: any[], selectedMetalId: string, selectedDiamondSizeId?: string) => {
+  const getMetalSpecificMedia = (allImages: any[], selectedMetalId: string, selectedDiamondSizeId?: string, selectedStone?: string) => {
     if (!allImages || allImages.length === 0) return [];
 
     // Films tied to a diamond size show ONLY when that size is selected; films with
@@ -651,6 +661,17 @@ const ProductDetail = () => {
     if (chosen.length === 0) {
       const firstMetalId = stills.find(img => img.metal_id)?.metal_id;                     // first metal that has photos
       chosen = firstMetalId ? stills.filter(img => img.metal_id === firstMetalId) : stills;
+    }
+    // Bespoke pieces with stone-tagged photos (gold colour x stone renders): keep the
+    // chosen stone's photos, plus any untagged ones (e.g. on the wrist). If that stone has
+    // no photo yet, show only the untagged ones rather than the wrong stone.
+    if (selectedStone && chosen.some(img => img.gemstone_type)) {
+      const norm = (x: any) => String(x || '').toLowerCase().replace(/[^a-z]/g, '');
+      const want = norm(selectedStone);
+      const forStone = chosen.filter(img => !img.gemstone_type || norm(img.gemstone_type) === want);
+      const neutral = chosen.filter(img => !img.gemstone_type);
+      if (forStone.length > neutral.length) chosen = forStone;
+      else if (neutral.length) chosen = neutral;
     }
     return [...chosen, ...videos];
   };
@@ -822,7 +843,7 @@ const ProductDetail = () => {
   // the new metal happens to have fewer views. This is what makes switching metal show
   // the same angle rather than jumping back to the first shot.
   useEffect(() => {
-    const media = getMetalSpecificMedia(productData?.images || [], selectedMetal, selectedDiamondSize);
+    const media = getMetalSpecificMedia(productData?.images || [], selectedMetal, selectedDiamondSize, variantStone);
     const len = Math.max(1, media.length);
     setCurrentImageIndex(i => {
       const clamped = Math.min(i, len - 1);
@@ -831,7 +852,7 @@ const ProductDetail = () => {
       return clamped;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMetal]);
+  }, [selectedMetal, variantStone]);
 
   // Colour grades we have diamond imagery for (D–H); the colour selector shows only these.
   const COLOUR_IMG = ['D', 'E', 'F', 'G', 'H'];
@@ -915,7 +936,21 @@ const ProductDetail = () => {
     const v = priceVariants.find((x: any) => x.metal_type === karat && (x.gemstone_type || '') === stone);
     return v ? parseFloat(v.price) : null;
   };
-  const variantMetalLabel = selectedVariant ? `${variantKarat} ${variantColour}`.trim() : '';
+  // Platinum has no gold colour: it is labelled on its own and shows the white photos.
+  const variantIsPlatinum = /platinum/i.test(variantKarat);
+  const variantMetalLabel = selectedVariant ? (variantIsPlatinum ? 'Platinum' : `${variantKarat} ${variantColour}`.trim()) : '';
+
+  // Priced options with colour photos (yellow / white / rose renders tagged with the
+  // global colour metal ids): the gallery follows the chosen gold colour. Products whose
+  // photos carry no colour tag (e.g. the bespoke bracelets) are left untouched.
+  useEffect(() => {
+    if (!priceVariants.length) return;
+    const imgs = productData?.images || [];
+    const colour = variantIsPlatinum ? 'white' : (variantColour.split(' ')[0] || '').toLowerCase();
+    const id = VARIANT_COLOUR_METAL_ID[colour];
+    if (id && id !== selectedMetal && imgs.some((img: any) => img.metal_id === id)) setSelectedMetal(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variantColour, variantIsPlatinum, productData]);
 
   // Calculate total price = mount price + diamond price
   const calculateTotalPrice = () => {
@@ -1196,6 +1231,7 @@ const ProductDetail = () => {
         image: imageUrl ? getMediaUrl(imageUrl) : '',
         type: 'jewelry',
         productUrl: location.pathname,
+        category: productData.category?.slug || productData.category?.name || undefined,
         liveStock: !!productData.is_live_stock,
         selectedOptions: selectedOptions
       };
@@ -1470,7 +1506,7 @@ const ProductDetail = () => {
   }
 
   // Get filtered images and videos based on selected metal
-  const displayImages = productData ? getMetalSpecificMedia(productData.images || [], selectedMetal, selectedDiamondSize || undefined) : [];
+  const displayImages = productData ? getMetalSpecificMedia(productData.images || [], selectedMetal, selectedDiamondSize || undefined, variantStone || undefined) : [];
 
   const NAV_H = 96;
   const money = (n: number) => '£' + Math.round(n || 0).toLocaleString('en-GB');
@@ -1634,6 +1670,10 @@ const ProductDetail = () => {
   const story = parseDescription(productData.description, productData.name);
   // A stock piece: one finished piece on the shelf, nothing to configure. The page then shows
   // what it is (a few facts from its own specification) where a made-to-order piece shows choices.
+  // Earrings: no 30-day return once the hygiene seal is broken (client tracker, Dec 2026).
+  const isEarring = (productData.category?.slug || '').toLowerCase() === 'earrings';
+  // Pendants live in the necklaces category; their price never includes a chain (client tracker, Dec 2026).
+  const isPendant = ['necklaces', 'pendants'].includes((productData.category?.slug || '').toLowerCase()) || /pendant/i.test(productData.name || '');
   const isStock = !!productData.is_live_stock && !productData.nivoda_enabled && priceVariants.length === 0 && purchasableMetals.length === 0 && (productData.available_metals || []).length === 0;
   const stockFacts: [string, string][] = (() => {
     if (!isStock) return [];
@@ -1705,7 +1745,7 @@ const ProductDetail = () => {
         {/* Buy column */}
         <div className="pd-buy"><div className="pd-buy-in">
         <nav className="pd-crumb" aria-label="Breadcrumb">
-          <Link to="/">Home</Link><span>/</span><Link to={`/${productData.category?.slug || 'engagement-rings'}`}>{productData.category?.name || 'Engagement rings'}</Link><span>/</span><span style={{ color: T.text }}>{productData.name}</span>
+          <Link to="/">Home</Link><span>/</span><Link to={isPendant ? '/pendants' : `/${productData.category?.slug || 'engagement-rings'}`}>{isPendant ? 'Pendants' : (productData.category?.name || 'Engagement rings')}</Link><span>/</span><span style={{ color: T.text }}>{productData.name}</span>
         </nav>
             {isStock && (
               <div className="pd-status"><i />In stock{stockCount === 1 ? ' · the only one' : ''}</div>
@@ -1721,7 +1761,7 @@ const ProductDetail = () => {
             {/* Deliberately little on show: the price, then one row per choice. The diamond
                 opens on our recommended stone, with its choices (type, carat, colour, clarity)
                 laid out underneath. */}
-            <div className="pd-priceline"><span className="pd-price" data-total>{money(totalPrice)}</span></div>
+            <div className="pd-priceline"><span className="pd-price" data-total>{money(totalPrice)}</span>{isPendant && <span className="pd-chain" data-chainnote>Pendant only. Chain not included.</span>}</div>
             {!diamondAvailable && !nivodaPriceLoading && (
               <div className="pd-notice" role="status">
                 <p>This exact diamond isn’t in our live inventory right now. The price shown is indicative, and we’ll hand-source it to your specification and confirm before payment.{diamondSuggestions.length > 0 ? ' Or choose a similar stone available now:' : ''}</p>
@@ -1752,9 +1792,11 @@ const ProductDetail = () => {
             {priceVariants.length > 0 && (
               <section className="pd-line">
                 {lineHead('Metal', variantMetalLabel)}
-                <div className="pd-tray" role="radiogroup" aria-label="Gold colour">
-                  {['Yellow gold', 'White gold', 'Rose gold'].map(c => medal(c, 'vcolour', variantColour === c, () => setVariantColour(c), c, undefined, c.startsWith('Yellow') ? SW.yellow : c.startsWith('Rose') ? SW.rose : SW.white, c.split(' ')[0]))}
-                </div>
+                {!variantIsPlatinum && (
+                  <div className="pd-tray" role="radiogroup" aria-label="Gold colour">
+                    {['Yellow gold', 'White gold', 'Rose gold'].map(c => medal(c, 'vcolour', variantColour === c, () => setVariantColour(c), c, undefined, c.startsWith('Yellow') ? SW.yellow : c.startsWith('Rose') ? SW.rose : SW.white, c.split(' ')[0]))}
+                  </div>
+                )}
                 {variantKarats.length > 1 && (
                   <div className="pd-words" role="radiogroup" aria-label="Gold carat">
                     {variantKarats.map(k => {
@@ -1986,12 +2028,13 @@ const ProductDetail = () => {
             )}
             <div className="pd-actions">
               <button type="button" onClick={handleAddToCart} disabled={isLoading} className="pd-btn pd-add" data-addbag>{isLoading ? 'Adding…' : 'Add to bag'}</button>
-              <Link to="/book-appointment" className="pd-btn2">{isStock ? 'See it in the showroom' : 'Book an appointment'}</Link>
+              <Link to={isStock ? "/visit-us" : "/book-appointment"} className="pd-btn2">{isStock ? 'See it in the showroom' : 'Book an appointment'}</Link>
             </div>
             <p className="pd-note">
-              {productData.is_live_stock ? 'In stock, usually dispatched within 2 to 3 working days.' : 'Made to order in our own workshop, up to 6 weeks.'} Free insured UK delivery.{isStock ? ' 30-day returns.' : ''}
+              {productData.is_live_stock ? 'In stock, usually dispatched within 2 to 3 working days.' : 'Made to order in our own workshop, up to 6 weeks.'} Free insured UK delivery.{isStock && !isEarring ? ' 30-day returns.' : ''}
               {isRingCat && <> <Link to="/ring-size-guide">Size guide</Link></>}
             </p>
+            {isEarring && <p className="pd-note" data-hygiene>{EARRING_RETURNS} <Link to="/returns">Returns policy</Link></p>}
             {/* Reassurance near the purchase buttons (owner's Services brief, Nov 2026) */}
             <ul className="pd-reassure" aria-label="Why buy from us">
               <li>Five Generations of Expertise</li>
@@ -2003,7 +2046,7 @@ const ProductDetail = () => {
             </ul>
 
             <div className="pd-accs">
-              {[['delivery', 'Delivery information', productData.is_live_stock ? 'Free insured UK delivery. In stock and ready to ship, usually dispatched within 2 to 3 working days. 30-day returns.' : 'Free insured UK delivery. Made to order: please allow up to 6 weeks. Made-to-order pieces are not eligible for the 30-day return once work has begun.'], ['insurance', 'Complimentary insurance', 'Every piece includes complimentary insurance for the first year and a 1-year warranty.']].map(([key, title, body]) => (
+              {[['delivery', 'Delivery information', (productData.is_live_stock ? 'Free insured UK delivery. In stock and ready to ship, usually dispatched within 2 to 3 working days.' + (isEarring ? '' : ' 30-day returns.') : 'Free insured UK delivery. Made to order: please allow up to 6 weeks.' + (isEarring ? '' : ' Made-to-order pieces are not eligible for the 30-day return once work has begun.')) + (isEarring ? ' ' + EARRING_RETURNS : '')], ['insurance', 'Complimentary insurance', 'Every piece includes complimentary insurance for the first year and a 1-year warranty.']].map(([key, title, body]) => (
                 <div key={key} className="pd-accitem">
                   <button type="button" className="pd-acc" data-faq aria-expanded={!!expandedSections[key]} onClick={() => toggleSection(key)}>
                     <span>{title}</span><span className="pd-plus" aria-hidden="true" />
@@ -2031,7 +2074,7 @@ const ProductDetail = () => {
               <div className="pd-bar-in">
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div className="pd-bar-sum">{summaryLine}{nivodaPriceLoading ? '  ·  updating…' : ''}</div>
-                  <div className="pd-bar-price"><span data-total>{money(totalPrice)}</span><small>incl. VAT</small></div>
+                  <div className="pd-bar-price"><span data-total>{money(totalPrice)}</span><small>incl. VAT{isPendant ? ' · chain not included' : ''}</small></div>
                 </div>
                 <button type="button" onClick={handleAddToCart} disabled={isLoading} className="pd-btn" data-addbag>{isLoading ? 'Adding…' : 'Add to bag'}</button>
               </div>

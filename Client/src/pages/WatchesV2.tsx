@@ -6,6 +6,7 @@ import { T, FONT_DISPLAY, FONT_BODY } from "../components/home-v2/tokens";
 import API_BASE_URL, { getMediaUrl } from "../config/api";
 import { useFavorites } from "../contexts/FavoritesContext";
 import { LISTING_CSS, GROUND, TILE, PAGE_SIZE, PAGE_X, BAR_TOP_CSS, M_BAR_TOP_CSS, Chev, XICON, PillTick, useFilterPanel } from "../components/home-v2/listingShared";
+import { useListingState, useListingRestored, useChangeEffect, useScrollRestore, fetchListingJson } from "../hooks/useListingState";
 
 /**
  * WatchesV2 — the watch listing, in the same family as the ring and jewellery listings:
@@ -118,30 +119,33 @@ const WatchesV2 = (): JSX.Element => {
   const [searchParams] = useSearchParams();
   const [all, setAll] = useState<Watch[]>([]);
   const [loading, setLoading] = useState(true);
-  const [sel, setSel] = useState<Record<Key, string[]>>(NONE);
-  const [maxPrice, setMaxPrice] = useState<number | null>(null);
-  const [sort, setSort] = useState("featured");
-  const [open, setOpen] = useState<Record<Key, boolean>>({ brand: true, for: true, collection: false, movement: false, size: false, strap: false });
+  // Filters, sort and watches shown are kept for this visit, so Back from a watch brings them
+  // back (hooks/useListingState.ts).
+  const restored = useListingRestored();
+  const [sel, setSel] = useListingState<Record<Key, string[]>>("sel", NONE);
+  const [maxPrice, setMaxPrice] = useListingState<number | null>("maxPrice", null);
+  const [sort, setSort] = useListingState("sort", "featured");
+  const [open, setOpen] = useListingState<Record<Key, boolean>>("open", { brand: true, for: true, collection: false, movement: false, size: false, strap: false });
   const [panel, setPanel] = useState<PanelKey | null>(null); // which filter panel is open on a laptop
-  const [shown, setShown] = useState(PAGE_SIZE);
+  const [shown, setShown] = useListingState("shown", PAGE_SIZE);
   const [sheet, setSheet] = useState(false);
   const [sortSheet, setSortSheet] = useState(false);
   const { isFavorite, toggleFavorite } = useFavorites();
   const { barRef, mainRef, toResults } = useFilterPanel(!!panel, () => setPanel(null));
 
-  useEffect(() => { window.scrollTo(0, 0); }, []);
   useEffect(() => {
     const lock = sheet || sortSheet; document.body.style.overflow = lock ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
   }, [sheet, sortSheet]);
-  // /watches?brand=Roamer opens the list on that house.
+  // /watches?brand=Roamer opens the list on that house (not on a return visit, where the customer's own choices come back).
   useEffect(() => {
+    if (restored) return;
     const b = HOUSE_ORDER.find(h => h.toLowerCase() === (searchParams.get("brand") || "").toLowerCase());
     if (b) setSel(s => ({ ...s, brand: [b] }));
-  }, [searchParams]);
+  }, [searchParams, restored]);
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/watches?limit=1000`).then(r => r.json()).then(d => {
+    fetchListingJson(`${API_BASE_URL}/watches?limit=1000`, restored).then(d => {
       const list: any[] = d?.data?.watches || d?.data || [];
       const norm: Watch[] = list.map(w => {
         const sp = w.specifications || {};
@@ -219,7 +223,11 @@ const WatchesV2 = (): JSX.Element => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all, sel, maxPrice, sort, oneBrand]);
 
-  useEffect(() => { setShown(PAGE_SIZE); }, [sel, maxPrice, sort]);
+  // A new filter or sort starts again from the first rows.
+  useChangeEffect(() => { setShown(PAGE_SIZE); }, [sel, maxPrice, sort]);
+
+  // Back from a watch: return to the same place once the watches are in.
+  useScrollRestore(!loading);
 
   const toggle = (k: Key, v: string) => { setSel(s => ({ ...s, [k]: s[k].includes(v) ? s[k].filter(x => x !== v) : [...s[k], v] })); toResults(); };
   const clearAll = () => { setSel(NONE); setMaxPrice(null); toResults(); };

@@ -56,7 +56,7 @@ const POLL_INTERVAL = 3000;
 const SLASH_COMMANDS: SlashCommand[] = [
   { key: 'rings', label: 'Rings', category: 'rings' },
   { key: 'earrings', label: 'Earrings', category: 'earrings' },
-  { key: 'necklaces', label: 'Necklaces', category: 'necklaces' },
+  { key: 'necklaces', label: 'Pendants', category: 'necklaces' },
   { key: 'bracelets', label: 'Bracelets', category: 'bracelets' },
   { key: 'watches', label: 'Watches', category: 'watches' },
   { key: 'diamonds', label: 'Diamonds', category: 'diamonds' },

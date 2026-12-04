@@ -316,6 +316,15 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
   }, [catalogue, extraCounts]);
 
   const total = matches.length + guideMatches.length;
+
+  // Every match must be reachable (client tracker, Dec 2026): each group opens on one row,
+  // "Show all" opens that group, and "See all results" opens every group, right here.
+  const ROW = isMobile ? 4 : 5;
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [allOpen, setAllOpen] = useState(false);
+  useEffect(() => { setOpenGroups({}); setAllOpen(false); }, [q]);
+  const shownOf = (items: Entry[], label: string) => (allOpen || openGroups[label] ? items : items.slice(0, ROW));
+  const hasHidden = groups.some((g) => g.items.length > ROW) && !allOpen;
   const idle = !q;
   const noResults = !!q && total === 0 && catalogue.length > 0; // not while the catalogue is still arriving
 
@@ -328,13 +337,11 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
   };
 
   const go = (to: string) => { onClose(); navigate(to); };
-  // "See all results" routes to the V2 listing of whichever group has the most matches
-  // (never the legacy /products page). Falls back to engagement rings.
+  // "See all results" opens every group in place, so all matching pieces can be scrolled
+  // through. (It used to jump to one category page, which dropped the search itself.)
   const seeAll = () => {
     pushRecent(query);
-    const routeFor: Record<string, string> = { "Engagement rings": "/engagement-rings", "Wedding bands": "/wedding", "Jewellery": "/jewellery", "Watches": "/watches" };
-    const top = groups.slice().sort((a, b) => b.items.length - a.items.length)[0];
-    go((top && routeFor[top.label]) || "/engagement-rings");
+    setAllOpen(true);
   };
 
   // Metal intent parsed from the (corrected) query — drives both the thumbnail shown and
@@ -445,7 +452,7 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
             ? <>Showing results for <span style={{ color: T.ink }}>“{correction.text}”</span></>
             : <>{total === 1 ? "1 result" : `${total} results`} for “{query}”</>}
         </span>
-        {!isMobile && <button type="button" onClick={seeAll} className="sov-seeall">See all results</button>}
+        {!isMobile && hasHidden && <button type="button" onClick={seeAll} className="sov-seeall" data-seeall>See all results</button>}
       </div>
 
       {groups.map((g, gi) => (
@@ -457,10 +464,10 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
 
           {isMobile ? (
             <div style={{ marginTop: 6 }}>
-              {g.items.slice(0, 4).map((it) => (
+              {shownOf(g.items, g.label).map((it) => (
                 <Link key={it.id} to={linkFor(it)} onClick={() => { prefetch(it.slug); onClose(); }} style={{ display: "grid", gridTemplateColumns: "64px 1fr", gap: 14, alignItems: "center", padding: "14px 0", borderBottom: `1px solid ${T.rule}` }}>
-                  <div style={{ position: "relative", aspectRatio: "4 / 5", background: T.tint, overflow: "hidden" }}>
-                    {imageFor(it) && <img src={getMediaUrl(imageFor(it)!)} alt={it.name} onError={onImgError} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />}
+                  <div style={{ position: "relative", aspectRatio: "4 / 5", background: "#FBFAF7", overflow: "hidden" }}>
+                    {imageFor(it) && <img src={getMediaUrl(imageFor(it)!)} alt={it.name} onError={onImgError} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", mixBlendMode: "multiply" }} loading="lazy" />}
                   </div>
                   <div>
                     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
@@ -474,11 +481,11 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "clamp(12px, 1.6vw, 22px)", marginTop: 18 }}>
-              {g.items.slice(0, 5).map((it) => (
+              {shownOf(g.items, g.label).map((it) => (
                 <Link key={it.id} to={linkFor(it)} onClick={onClose} onMouseEnter={() => prefetch(it.slug)} style={{ display: "block" }}>
                   {/* height capped (not 4:5) so the name + price stay above the panel fold */}
-                  <div style={{ position: "relative", height: "clamp(150px, 19vh, 210px)", background: T.tint, overflow: "hidden" }}>
-                    {imageFor(it) && <img src={getMediaUrl(imageFor(it)!)} alt={it.name} onError={onImgError} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />}
+                  <div style={{ position: "relative", height: "clamp(150px, 19vh, 210px)", background: "#FBFAF7", overflow: "hidden" }}>
+                    {imageFor(it) && <img src={getMediaUrl(imageFor(it)!)} alt={it.name} onError={onImgError} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", mixBlendMode: "multiply" }} loading="lazy" />}
                   </div>
                   <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, margin: "13px 0 5px" }}>
                     <span style={{ fontSize: 13.5 }}>{it.name}</span>
@@ -488,6 +495,11 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
                 </Link>
               ))}
             </div>
+          )}
+          {g.items.length > ROW && !allOpen && !openGroups[g.label] && (
+            <button type="button" className="sov-more" data-groupmore onClick={() => setOpenGroups((o) => ({ ...o, [g.label]: true }))}>
+              Show all {g.items.length} {g.label === "Jewellery" ? "jewellery pieces" : g.label.toLowerCase()}
+            </button>
           )}
         </div>
       ))}
@@ -509,8 +521,8 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
         </div>
       )}
 
-      {isMobile && (
-        <button type="button" onClick={seeAll} style={{ width: "100%", marginTop: 26, padding: "15px 0", background: T.ink, color: T.paper, border: 0, cursor: "pointer", fontFamily: FONT_BODY, fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase" }}>See all results</button>
+      {isMobile && hasHidden && (
+        <button type="button" onClick={seeAll} data-seeall style={{ width: "100%", marginTop: 26, padding: "15px 0", background: T.ink, color: T.paper, border: 0, cursor: "pointer", fontFamily: FONT_BODY, fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase" }}>See all results</button>
       )}
     </div>
   );
@@ -532,7 +544,9 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
       .sov-chip:hover { border-color: ${T.ink} !important; color: ${T.ink} !important; }
       .sov-seeall { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; padding-bottom: 4px; border-bottom: 1px solid ${T.line}; color: ${T.text}; background: transparent; border-top: 0; border-left: 0; border-right: 0; cursor: pointer; font-family: ${FONT_BODY}; transition: color 0.25s ease, border-color 0.25s ease; }
       .sov-seeall:hover { border-color: ${T.gold}; }
-      .sov-body::-webkit-scrollbar { display: none; }
+      .sov-body { scrollbar-width: thin; scrollbar-color: ${T.line} transparent; overscroll-behavior: contain; }
+      .sov-more { display: block; margin: 18px 0 0; padding: 0 0 4px; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: ${T.text}; background: transparent; border: 0; border-bottom: 1px solid ${T.line}; cursor: pointer; font-family: ${FONT_BODY}; transition: border-color 0.25s ease; }
+      .sov-more:hover { border-color: ${T.gold}; }
       .sov-group { animation: sovRowIn 0.3s cubic-bezier(0.22,1,0.36,1) both; }
       @keyframes sovRowIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
       @keyframes sovPanelDown { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
@@ -547,7 +561,7 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
       <div className="sov-full" style={{ position: "fixed", inset: 0, zIndex: 95, background: T.paper, fontFamily: FONT_BODY, display: "flex", flexDirection: "column", animation: "sovFullIn 0.3s cubic-bezier(0.22,1,0.36,1) both" }}>
         {styleTag}
         <div style={{ flex: "none", borderBottom: `1px solid ${T.rule}` }}>{InputRow}</div>
-        <div className="sov-body" style={{ flex: 1, overflowY: "auto", scrollbarWidth: "none" }}>
+        <div className="sov-body" style={{ flex: 1, overflowY: "auto" }}>
           {idle ? IdleBlock : noResults ? NoResultsBlock : ResultsBlock}
         </div>
       </div>
@@ -561,7 +575,7 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
       <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 55, background: "rgba(20,18,15,0.34)", backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)", animation: "sovRowIn 0.3s ease both" }} />
       <div className="sov-panel" style={{ position: "fixed", top: topOffset, left: 0, right: 0, zIndex: 58, background: T.paper, borderTop: `1px solid ${T.rule}`, borderBottom: `1px solid ${T.rule}`, boxShadow: "0 24px 48px -32px rgba(28,26,23,0.28)", animation: "sovPanelDown 0.3s cubic-bezier(0.22,1,0.36,1) both" }}>
         {InputRow}
-        <div className="sov-body" style={{ maxHeight: "72vh", overflowY: "auto", scrollbarWidth: "none", borderTop: `1px solid ${T.rule}` }}>
+        <div className="sov-body" style={{ maxHeight: `calc(100vh - ${topOffset + 110}px)`, overflowY: "auto", borderTop: `1px solid ${T.rule}` }}>
           {idle ? IdleBlock : noResults ? NoResultsBlock : ResultsBlock}
         </div>
       </div>

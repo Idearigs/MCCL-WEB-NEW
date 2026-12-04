@@ -114,6 +114,14 @@ const connectPostgreSQL = async () => {
       logger.debug('product_videos.video_type ensure completed');
     }
 
+    // Gemstone tag on a product photo (bespoke bracelets: 3 gold colours x 6 stones).
+    // The gallery shows the photos of the chosen stone. Idempotent.
+    try {
+      await postgresDB.query(`ALTER TABLE "product_images" ADD COLUMN IF NOT EXISTS "gemstone_type" VARCHAR(40);`);
+    } catch (error) {
+      logger.debug('product_images.gemstone_type ensure completed');
+    }
+
     // Reviews (migration 016) — ensure the table exists so GET /reviews?featured
     // doesn't 500 on the homepage. Schema mirrors migration 016. Idempotent.
     try {

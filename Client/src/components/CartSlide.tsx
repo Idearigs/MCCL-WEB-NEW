@@ -167,9 +167,9 @@ const CartSlide: React.FC<CartSlideProps> = ({
                     to={item.slug ? `/rings/${item.slug}` : '#'}
                     onClick={onClose}
                     className="cs2-thumblink"
-                    style={{ display: 'block', width: 88, aspectRatio: '4 / 5', background: '#FFFFFF', overflow: 'hidden' }}
+                    style={{ display: 'block', width: 88, aspectRatio: '4 / 5', background: '#FBFAF7', overflow: 'hidden' }}
                   >
-                    <img src={getMediaUrl(item.image)} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <img src={getMediaUrl(item.image)} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover', mixBlendMode: 'multiply' }} />
                   </Link>
 
                   {/* Details */}

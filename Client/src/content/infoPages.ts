@@ -1081,7 +1081,14 @@ export const INFO_PAGES: Record<string, InfoPage> = {
       {
         "heading": "Items That Cannot Be Returned",
         "paras": [
-          "The following items cannot normally be returned unless they are faulty or not as described: bespoke or custom-made jewellery, personalised or engraved items, resized rings requested by the customer, special order items, earrings where unsuitable for return for hygiene reasons."
+          "The following items cannot normally be returned unless they are faulty or not as described: bespoke or custom-made jewellery, personalised or engraved items, resized rings requested by the customer, special order items, and earrings once the hygiene seal has been broken."
+        ],
+        "bullets": []
+      },
+      {
+        "heading": "Earrings",
+        "paras": [
+          "For hygiene reasons, earrings cannot be returned once the hygiene seal has been broken, unless they are faulty or not as described. Your statutory rights are unaffected."
         ],
         "bullets": []
       },
@@ -1480,7 +1487,7 @@ export const FAQS: FaqGroup[] = [
     "items": [
       {
         "q": "Can I return my order?",
-        "a": "Eligible items may be returned in accordance with our Returns & Refund Policy. Bespoke and personalised items are generally non-returnable unless faulty."
+        "a": "Eligible items may be returned in accordance with our Returns & Refund Policy. Bespoke and personalised items are generally non-returnable unless faulty. For hygiene reasons, earrings cannot be returned once the hygiene seal has been broken, unless they are faulty or not as described."
       },
       {
         "q": "How long do I have to return an item?",

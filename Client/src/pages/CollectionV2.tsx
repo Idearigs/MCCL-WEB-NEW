@@ -7,6 +7,7 @@ import { useFavorites } from "../contexts/FavoritesContext";
 import { cleanWatchName, roamerName, inferMovement, caseMm, money, PHOTO } from "./WatchesV2";
 import { LISTING_CSS, GROUND, TILE, PillTick } from "../components/home-v2/listingShared";
 import { T, FONT_DISPLAY, FONT_BODY } from "../components/home-v2/tokens";
+import { useListingState, useListingRestored, useScrollRestore, fetchListingJson } from "../hooks/useListingState";
 
 /**
  * CollectionV2 — one template, every watch collection. Route: /collections/:slug.
@@ -77,23 +78,26 @@ const CollectionV2 = (): JSX.Element => {
   const [watches, setWatches] = useState<CW[]>([]);
   const [siblings, setSiblings] = useState<any[]>([]);
   const [status, setStatus] = useState<"loading" | "ok" | "missing">("loading");
-  const [sort, setSort] = useState("featured");
-  const [movement, setMovement] = useState("All");
-  const [visible, setVisible] = useState(STEP);
+  const [siblingsLoading, setSiblingsLoading] = useState(true);
+  // Sort, movement and watches shown are kept for this visit, so Back from a watch brings them
+  // back. Each collection is its own visit (<ListingVisit> in App.tsx), so they start afresh
+  // when moving to another collection (hooks/useListingState.ts).
+  const restored = useListingRestored();
+  const [sort, setSort] = useListingState("sort", "featured");
+  const [movement, setMovement] = useListingState("movement", "All");
+  const [visible, setVisible] = useListingState("visible", STEP);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-    setStatus("loading"); setSort("featured"); setMovement("All"); setVisible(STEP); setSiblings([]);
+    setStatus("loading"); setSiblings([]); setSiblingsLoading(true);
     let live = true;
 
-    fetch(`${API_BASE_URL}/watches/collections/${collectionSlug}`)
-      .then((r) => r.json())
+    fetchListingJson(`${API_BASE_URL}/watches/collections/${collectionSlug}`, restored)
       .then((d) => {
         if (!live) return;
         const c = d?.data?.collection;
         const list: any[] = d?.data?.watches || [];
-        if (!d?.success || !c) { setStatus("missing"); return; }
+        if (!d?.success || !c) { setStatus("missing"); setSiblingsLoading(false); return; }
         const brand: string = c.brand?.name || "";
         const { title, who } = splitName(c.name || "");
         setMeta({ name: c.name, title, who, slug: c.slug, brand, brandSlug: c.brand?.slug || "" });
@@ -118,15 +122,18 @@ const CollectionV2 = (): JSX.Element => {
         setStatus("ok");
 
         if (c.brand?.slug) {
-          fetch(`${API_BASE_URL}/watches/brands/slug/${c.brand.slug}/collections`)
-            .then((r) => r.json())
+          fetchListingJson(`${API_BASE_URL}/watches/brands/slug/${c.brand.slug}/collections`, restored)
             .then((sd) => { if (live) setSiblings((sd?.data || []).filter((x: any) => (x.watches_count || 0) > 0)); })
-            .catch(() => {});
-        }
+            .catch(() => {})
+            .finally(() => { if (live) setSiblingsLoading(false); });
+        } else setSiblingsLoading(false);
       })
-      .catch(() => { if (live) setStatus("missing"); });
+      .catch(() => { if (live) { setStatus("missing"); setSiblingsLoading(false); } });
     return () => { live = false; };
   }, [collectionSlug]);
+
+  // Back from a watch: return to the same place once the watches and the neighbouring collections are in.
+  useScrollRestore(status !== "loading" && !siblingsLoading);
 
   // Section entrances; re-run when the data lands so late cards are observed too.
   useEffect(() => {

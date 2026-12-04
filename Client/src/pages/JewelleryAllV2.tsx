@@ -7,6 +7,7 @@ import InStockTag from "../components/home-v2/InStockTag";
 import API_BASE_URL, { getMediaUrl } from "../config/api";
 import { useFavorites } from "../contexts/FavoritesContext";
 import { LISTING_CSS, GROUND, TILE, PAGE_X } from "../components/home-v2/listingShared";
+import { useListingRestored, useScrollRestore, fetchListingJson } from "../hooks/useListingState";
 
 /**
  * Jewellery — /jewellery. Redesigned Nov 2026 as the doorway to the jewellery pages rather
@@ -18,9 +19,9 @@ import { LISTING_CSS, GROUND, TILE, PAGE_X } from "../components/home-v2/listing
  */
 
 const CATS = [
-  { label: "Earrings", slug: "earrings", img: "/images/cat-earrings", note: "Weight matters more than size." },
-  { label: "Necklaces", slug: "necklaces", img: "/images/cat-necklaces", note: "Measure the one you wear most." },
-  { label: "Bracelets", slug: "bracelets", img: "/images/cat-bracelets", note: "Explore our carefully selected bracelets. For bespoke designs or personal preferences, please get in touch." },
+  { label: "Earrings", slug: "earrings", page: "/earrings", img: "/images/cat-earrings", note: "Weight matters more than size." },
+  { label: "Pendants", slug: "necklaces", page: "/pendants", img: "/images/cat-necklaces", note: "Measure the one you wear most." },
+  { label: "Bracelets", slug: "bracelets", page: "/bracelets", img: "/images/cat-bracelets", note: "Explore our carefully selected bracelets. For bespoke designs or personal preferences, please get in touch." },
 ] as const;
 type Slug = typeof CATS[number]["slug"];
 const SHELF = 4; // pieces shown from each category
@@ -38,16 +39,19 @@ const JewelleryAllV2 = (): JSX.Element => {
   const [loading, setLoading] = useState(true);
   const { isFavorite, toggleFavorite } = useFavorites();
 
-  useEffect(() => { document.body.style.background = GROUND; window.scrollTo(0, 0); }, []);
+  const restored = useListingRestored();
+  useEffect(() => { document.body.style.background = GROUND; }, []);
   useEffect(() => {
     Promise.all(CATS.map(c =>
-      fetch(`${API_BASE_URL}/products?category=${c.slug}&sort=sort_order&order=asc&limit=1000`)
-        .then(r => r.json()).then(d => [c.slug, (d.success ? d.data.products : []) as Product[]] as const).catch(() => [c.slug, [] as Product[]] as const)
+      fetchListingJson(`${API_BASE_URL}/products?category=${c.slug}&sort=sort_order&order=asc&limit=1000`, restored).then(d => [c.slug, (d.success ? d.data.products : []) as Product[]] as const).catch(() => [c.slug, [] as Product[]] as const)
     )).then(res => setLists(Object.fromEntries(res) as Record<Slug, Product[]>)).finally(() => setLoading(false));
   }, []);
+  // Opens at the top; Back from a piece returns to the same shelf once the pieces are in (hooks/useListingState.ts).
+  useScrollRestore(!loading);
 
-  const old = CATS.find(c => c.label === searchParams.get("cat"));
-  if (old) return <Navigate to={`/${old.slug}`} replace />;
+  const catParam = searchParams.get("cat") === "Necklaces" ? "Pendants" : searchParams.get("cat");
+  const old = CATS.find(c => c.label === catParam);
+  if (old) return <Navigate to={old.page} replace />;
 
   // The shelf: pieces marked as featured first, then the rest in the shop's own order; only pieces with a photograph.
   const shelf = (slug: Slug) => {
@@ -65,8 +69,8 @@ const JewelleryAllV2 = (): JSX.Element => {
       <div key={p.id} className={`erv2-card${second ? " has-alt" : ""}`} style={{ position: "relative" }}>
         <Link to={href} style={{ display: "block" }}>
           <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: TILE, overflow: "hidden" }}>
-            {img && <img src={getMediaUrl(img)} alt={p.name} className="erv2-main-img" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />}
-            {second && <img src={getMediaUrl(second)} alt="" aria-hidden="true" className="erv2-card-alt" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />}
+            {img && <img src={getMediaUrl(img)} alt={p.name} className="erv2-blend erv2-main-img" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />}
+            {second && <img src={getMediaUrl(second)} alt="" aria-hidden="true" className="erv2-card-alt erv2-blend" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />}
             <span className="erv2-add">Add to bag</span>
           </div>
           <div className="ja-name" style={{ marginTop: 14, fontSize: 14.5, lineHeight: 1.45, color: T.text }}>{p.name}</div>
@@ -135,7 +139,7 @@ const JewelleryAllV2 = (): JSX.Element => {
           <section style={{ padding: `0 ${PAGE_X}` }}>
             <div className="ja-wrap ja-doors">
               {CATS.map(c => (
-                <Link key={c.slug} to={`/${c.slug}`} className="ja-door" aria-label={`Shop ${c.label.toLowerCase()}`}>
+                <Link key={c.slug} to={c.page} className="ja-door" aria-label={`Shop ${c.label.toLowerCase()}`}>
                   <div className="ja-door-img">
                     <img src={`${c.img}-960.jpg`} srcSet={`${c.img}-480.jpg 480w, ${c.img}-960.jpg 960w`} sizes="(max-width: 900px) 100vw, 33vw" alt={c.label} />
                   </div>
@@ -160,14 +164,14 @@ const JewelleryAllV2 = (): JSX.Element => {
                       <h2 style={{ fontFamily: FONT_DISPLAY, fontWeight: 400, fontSize: "clamp(23px, 2.3vw, 31px)", lineHeight: 1.2, margin: "0 0 8px", color: T.text }}>{c.label}</h2>
                       <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.6, color: T.textMuted }}>{c.note}</p>
                     </div>
-                    <Link to={`/${c.slug}`} className="ja-all">View all {c.label.toLowerCase()}<Arrow /></Link>
+                    <Link to={c.page} className="ja-all">View all {c.label.toLowerCase()}<Arrow /></Link>
                   </div>
                   <div className="ja-shelfgrid">
                     {loading
                       ? Array.from({ length: SHELF }).map((_, i) => <div key={i} style={{ aspectRatio: "1 / 1.1", background: TILE }} />)
                       : items.map(p => card(c.slug, p))}
                   </div>
-                  <div className="ja-all-m"><Link to={`/${c.slug}`}>View all {c.label.toLowerCase()}</Link></div>
+                  <div className="ja-all-m"><Link to={c.page}>View all {c.label.toLowerCase()}</Link></div>
                 </div>
               </section>
             );
