@@ -331,9 +331,9 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
         <Link to={href} style={{ display: "block" }}>
           <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: TILE, overflow: "hidden" }}>
             {img
-              ? <img src={getMediaUrl(img)} alt={p.name} className="erv2-main-img" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />
+              ? <img src={getMediaUrl(img)} alt={p.name} className="erv2-blend erv2-main-img" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />
               : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: FONT_DISPLAY, color: T.muted, padding: 12, textAlign: "center" }}>{p.name}</div>}
-            {second && <img src={getMediaUrl(second)} alt="" aria-hidden="true" className="erv2-card-alt" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />}
+            {second && <img src={getMediaUrl(second)} alt="" aria-hidden="true" className="erv2-card-alt erv2-blend" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />}
             {label && <span style={{ position: "absolute", top: 12, left: 12, padding: "5px 9px", background: "rgba(255,254,253,0.9)", fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: T.text }}>{label}</span>}
             <span className="erv2-add">Add to bag</span>
           </div>

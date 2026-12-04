@@ -132,8 +132,8 @@ const SavedDrawerV2: React.FC<SavedDrawerV2Props> = ({ isOpen, isVisible, onClos
           ) : (
             items.map((s) => (
               <div key={s.id} style={{ display: "grid", gridTemplateColumns: "84px minmax(0, 1fr)", gap: 16, padding: "22px 0", borderBottom: `1px solid ${T.rule}` }}>
-                <Link to={s.to} onClick={onClose} style={{ position: "relative", display: "block", aspectRatio: "4 / 5", background: T.tint, overflow: "hidden" }}>
-                  {s.image && <img src={getMediaUrl(s.image)} alt={s.name} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />}
+                <Link to={s.to} onClick={onClose} style={{ position: "relative", display: "block", aspectRatio: "4 / 5", background: "#FBFAF7", overflow: "hidden" }}>
+                  {s.image && <img src={getMediaUrl(s.image)} alt={s.name} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", mixBlendMode: "multiply" }} loading="lazy" />}
                 </Link>
                 <div>
                   <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 5 }}>

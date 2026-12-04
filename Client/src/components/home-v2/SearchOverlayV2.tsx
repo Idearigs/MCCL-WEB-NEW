@@ -466,8 +466,8 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
             <div style={{ marginTop: 6 }}>
               {shownOf(g.items, g.label).map((it) => (
                 <Link key={it.id} to={linkFor(it)} onClick={() => { prefetch(it.slug); onClose(); }} style={{ display: "grid", gridTemplateColumns: "64px 1fr", gap: 14, alignItems: "center", padding: "14px 0", borderBottom: `1px solid ${T.rule}` }}>
-                  <div style={{ position: "relative", aspectRatio: "4 / 5", background: T.tint, overflow: "hidden" }}>
-                    {imageFor(it) && <img src={getMediaUrl(imageFor(it)!)} alt={it.name} onError={onImgError} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />}
+                  <div style={{ position: "relative", aspectRatio: "4 / 5", background: "#FBFAF7", overflow: "hidden" }}>
+                    {imageFor(it) && <img src={getMediaUrl(imageFor(it)!)} alt={it.name} onError={onImgError} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", mixBlendMode: "multiply" }} loading="lazy" />}
                   </div>
                   <div>
                     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
@@ -484,8 +484,8 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
               {shownOf(g.items, g.label).map((it) => (
                 <Link key={it.id} to={linkFor(it)} onClick={onClose} onMouseEnter={() => prefetch(it.slug)} style={{ display: "block" }}>
                   {/* height capped (not 4:5) so the name + price stay above the panel fold */}
-                  <div style={{ position: "relative", height: "clamp(150px, 19vh, 210px)", background: T.tint, overflow: "hidden" }}>
-                    {imageFor(it) && <img src={getMediaUrl(imageFor(it)!)} alt={it.name} onError={onImgError} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />}
+                  <div style={{ position: "relative", height: "clamp(150px, 19vh, 210px)", background: "#FBFAF7", overflow: "hidden" }}>
+                    {imageFor(it) && <img src={getMediaUrl(imageFor(it)!)} alt={it.name} onError={onImgError} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", mixBlendMode: "multiply" }} loading="lazy" />}
                   </div>
                   <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, margin: "13px 0 5px" }}>
                     <span style={{ fontSize: 13.5 }}>{it.name}</span>

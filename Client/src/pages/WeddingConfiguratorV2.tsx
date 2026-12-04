@@ -221,14 +221,14 @@ const WeddingConfiguratorV2 = (): JSX.Element => {
 
           {/* Image stage */}
           <div className="wc-stage" style={{ position: "sticky", top: NAV_H + 4 }}>
-            <div key={colourway + view} className="wc-stagebox" style={{ position: "relative", aspectRatio: "4 / 3", background: T.tint, overflow: "hidden", animation: "wcStageIn 0.32s ease both" }}>
+            <div key={colourway + view} className="wc-stagebox" style={{ position: "relative", aspectRatio: "4 / 3", background: "#FBFAF7", overflow: "hidden", animation: "wcStageIn 0.32s ease both" }}>
               {view === "still" ? (
-                hero ? <WeddingImg hero={hero} alt={title} sizes="(max-width: 960px) 100vw, 58vw" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                hero ? <WeddingImg hero={hero} alt={title} sizes="(max-width: 960px) 100vw, 58vw" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", mixBlendMode: "multiply" }} />
                      : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: FONT_DISPLAY, color: "#8C8375" }}>{title}</div>
               ) : (
                 <div onMouseDown={dragStart} onMouseMove={dragMove} onMouseUp={dragEnd} onMouseLeave={dragEnd} onTouchStart={dragStart} onTouchMove={dragMove} onTouchEnd={dragEnd}
-                  style={{ position: "absolute", inset: 0, cursor: drag.current.on ? "grabbing" : "grab", touchAction: "none", background: "#E9E3D6" }}>
-                  {frameUrl && <img src={frameUrl} alt={`${title} 360`} draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} />}
+                  style={{ position: "absolute", inset: 0, cursor: drag.current.on ? "grabbing" : "grab", touchAction: "none", background: "#FBFAF7" }}>
+                  {frameUrl && <img src={frameUrl} alt={`${title} 360`} draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none", mixBlendMode: "multiply" }} />}
                 </div>
               )}
               <div style={{ position: "absolute", top: 16, left: 16, pointerEvents: "none", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: T.muted }}>{view === "360" ? "360° — drag to rotate" : "Three-quarter"}</div>
@@ -248,8 +248,8 @@ const WeddingConfiguratorV2 = (): JSX.Element => {
                 const metalForCw = design?.options.metal?.find(m => cwOf(m.value) === cw);
                 return (
                   <button key={cw} type="button" onClick={() => { if (metalForCw) { setSel(s => ({ ...s, metal: metalForCw.value })); setView("still"); } }} title={CW_LABEL[cw]}
-                    style={{ position: "relative", width: 84, aspectRatio: "1", padding: 0, cursor: "pointer", background: T.tint, border: `1px solid ${on ? T.ink : T.rule}`, overflow: "hidden" }}>
-                    <img src={weddingVariant(design!.hero[cw], "thumb")!} alt={CW_LABEL[cw]} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                    style={{ position: "relative", width: 84, aspectRatio: "1", padding: 0, cursor: "pointer", background: "#FBFAF7", border: `1px solid ${on ? T.ink : T.rule}`, overflow: "hidden" }}>
+                    <img src={weddingVariant(design!.hero[cw], "thumb")!} alt={CW_LABEL[cw]} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", mixBlendMode: "multiply" }} />
                   </button>
                 );
               })}

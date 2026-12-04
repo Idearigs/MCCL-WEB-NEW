@@ -245,7 +245,7 @@ const PD_CSS = `
   .pd-slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 6% 8% 84px; mix-blend-mode: multiply; cursor: zoom-in; }
   .pd-slide video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   /* stock pieces are photographed, not rendered: the photograph fills the plate edge to edge */
-  .pd-plate.is-photo .pd-slide img { object-fit: cover; padding: 0; mix-blend-mode: normal; }
+  .pd-plate.is-photo .pd-slide img { object-fit: cover; padding: 0; mix-blend-mode: multiply; }
   .pd-index { position: absolute; left: ${PD_X}; right: clamp(20px, 3vw, 44px); bottom: 26px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
   .pd-index > div { display: flex; gap: clamp(18px, 2.4vw, 36px); }
   .pd-index button { position: relative; padding: 8px 0 10px; cursor: pointer; background: transparent; border: 0; font-family: ${FONT_BODY}; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: ${T.textMuted}; font-variant-numeric: tabular-nums; transition: color 0.3s ease; }

@@ -416,6 +416,7 @@ const RingsV2 = (): JSX.Element => {
                   const second = pMetal ? imgs.find(i => i.url && i.url !== img && (i as any).metal_id === pMetal)?.url : undefined;
                   const href = `/${p.category?.slug || "rings"}/${p.slug}`;
                   // Stock rings are photographs and fill the tile; engagement rings are cut-outs and sit inside it.
+                  // Both are on pure white and blend onto the tile, so every background is the same warm white.
                   const photo = p.category?.slug !== "engagement-rings";
                   const alt2 = photo ? imgs.find(i => i.url && i.url !== img)?.url : second;
                   const fit: React.CSSProperties = photo ? { objectFit: "cover" } : { objectFit: "contain", padding: "7%" };
@@ -426,9 +427,9 @@ const RingsV2 = (): JSX.Element => {
                       <Link to={href} style={{ display: "block" }}>
                         <div style={{ position: "relative", aspectRatio: "1 / 1.1", background: TILE, overflow: "hidden" }}>
                           {img
-                            ? <img key={img} src={getMediaUrl(img)} alt={`${p.name}${chosen ? ` in ${chosen.label.toLowerCase()}` : ""}`} className={photo ? "erv2-main-img" : "erv2-blend erv2-main-img"} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", ...fit }} loading="lazy" />
+                            ? <img key={img} src={getMediaUrl(img)} alt={`${p.name}${chosen ? ` in ${chosen.label.toLowerCase()}` : ""}`} className="erv2-blend erv2-main-img" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", ...fit }} loading="lazy" />
                             : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: FONT_DISPLAY, color: T.muted }}>{p.name}</div>}
-                          {alt2 && <img key={alt2} src={getMediaUrl(alt2)} alt="" aria-hidden="true" className={photo ? "erv2-card-alt" : "erv2-card-alt erv2-blend"} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", ...fit }} loading="lazy" />}
+                          {alt2 && <img key={alt2} src={getMediaUrl(alt2)} alt="" aria-hidden="true" className="erv2-card-alt erv2-blend" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", ...fit }} loading="lazy" />}
                           {label && <span style={photo ? { position: "absolute", top: 10, left: 10, padding: "4px 8px", background: "rgba(255,254,253,0.9)", fontSize: "clamp(8.5px, 0.4vw + 7px, 10px)", letterSpacing: "0.14em", textTransform: "uppercase", color: T.text } : { position: "absolute", top: 14, left: 14, fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: T.textMuted }}>{label}</span>}
                           <span className="erv2-add">Add to bag</span>
                         </div>
