@@ -147,6 +147,37 @@ const cartLine = (i) => [
  * Create a payment intent for the cart
  * POST /api/v1/payments/create-intent
  */
+// ── Delivery address helpers ────────────────────────────────────────────────
+// A paid order is useless without somewhere to send it, so no payment may start
+// without a full delivery address and contact details.
+const COUNTRY_CODES = { 'united kingdom': 'GB', 'united states': 'US', canada: 'CA' };
+const clip = (v, n = 200) => (v == null ? '' : String(v).trim().slice(0, n));
+const cleanAddress = (a = {}) => ({
+  street: clip(a.street), apartment: clip(a.apartment) || undefined, city: clip(a.city, 100),
+  postalCode: clip(a.postalCode, 20), country: clip(a.country, 60) || 'United Kingdom', phone: clip(a.phone, 40),
+});
+const addressProblems = (a, customer = {}) => {
+  const missing = [];
+  if (!clip(customer.name)) missing.push('your name');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clip(customer.email))) missing.push('a valid email address');
+  if (!a.street) missing.push('street address');
+  if (!a.city) missing.push('town or city');
+  if (a.postalCode.length < 3) missing.push('postcode');
+  if (!a.phone) missing.push('phone number');
+  return missing;
+};
+// The copy of the address Stripe holds on the PaymentIntent (set at create-intent).
+const addressFromIntent = (pi) => {
+  const s = pi && pi.shipping;
+  if (!s || !s.address || !s.address.line1) return null;
+  const country = Object.keys(COUNTRY_CODES).find((k) => COUNTRY_CODES[k] === s.address.country);
+  return {
+    street: s.address.line1 || '', apartment: s.address.line2 || undefined, city: s.address.city || '',
+    postalCode: s.address.postal_code || '', country: country ? country.replace(/\b\w/g, (c) => c.toUpperCase()) : (s.address.country || 'United Kingdom'),
+    phone: s.phone || '',
+  };
+};
+
 const createPaymentIntent = asyncHandler(async (req, res) => {
   if (!stripe) {
     return res.status(503).json({
@@ -174,6 +205,18 @@ const createPaymentIntent = asyncHandler(async (req, res) => {
   }
   if (cartItems.length > MAX_CART_LINES) {
     return res.status(400).json({ success: false, message: `Please check out at most ${MAX_CART_LINES} different items at a time.` });
+  }
+
+  // No delivery address, no payment (WTC-20261205-49446 was paid with none).
+  const shipTo = cleanAddress(req.body.shippingAddress || {});
+  const customer = req.body.customer || {};
+  const missingDetails = addressProblems(shipTo, customer);
+  if (missingDetails.length) {
+    logger.warn(`Payment refused before charging: missing ${missingDetails.join(', ')}`);
+    return res.status(400).json({
+      success: false,
+      message: `Please add ${missingDetails.join(', ')} before paying.`
+    });
   }
 
   // ── SECURITY: never trust the client-sent amount blindly ──────────────────
@@ -208,6 +251,19 @@ const createPaymentIntent = asyncHandler(async (req, res) => {
       amount: Math.round(amount * 100), // Convert to pence
       currency: 'gbp',
       description: description || 'McCulloch Purchase',
+      // Stripe keeps its own copy of where the order goes: it shows on the payment in
+      // the dashboard and is the fallback if the confirm call arrives without it.
+      shipping: {
+        name: clip(customer.name, 100),
+        phone: shipTo.phone || undefined,
+        address: {
+          line1: shipTo.street,
+          line2: shipTo.apartment || undefined,
+          city: shipTo.city,
+          postal_code: shipTo.postalCode,
+          country: COUNTRY_CODES[shipTo.country.toLowerCase()] || undefined,
+        },
+      },
       metadata: {
         customerId: String(customerId || 'guest').slice(0, 100),
         cart_n: String(cartItems.length),
@@ -318,6 +374,16 @@ const confirmPayment = asyncHandler(async (req, res) => {
     // Format: JWL-YYYYMMDD-XXXXX (jewelry), WTC-YYYYMMDD-XXXXX (watches), MXD-YYYYMMDD-XXXXX (mixed)
     const orderNumber = generateOrderNumber(cartItems);
 
+    // Delivery address: what checkout sent, else the copy on the PaymentIntent. The money
+    // is already taken here, so a missing address must not block the order: flag it loudly.
+    let deliverTo = cleanAddress(shippingAddress || {});
+    if (!deliverTo.street || !deliverTo.city || !deliverTo.postalCode) {
+      const fromStripe = addressFromIntent(paymentIntent);
+      if (fromStripe) deliverTo = cleanAddress(fromStripe);
+    }
+    const addressMissing = !deliverTo.street || !deliverTo.city || !deliverTo.postalCode;
+    if (addressMissing) logger.error(`Order ${orderNumber} paid with NO delivery address (intent ${paymentIntentId})`);
+
     // Create the order, all its items, and the inventory decrements inside ONE
     // transaction. If anything fails mid-way the whole thing rolls back, so we
     // never persist a half-order or leave stock decremented for an order that
@@ -337,8 +403,10 @@ const confirmPayment = asyncHandler(async (req, res) => {
         stripe_payment_id: paymentIntentId,
         total_amount: paymentIntent.amount / 100,
         currency: paymentIntent.currency.toUpperCase(),
-        shipping_address: JSON.stringify(shippingAddress),
-        notes: 'Order created from Stripe payment'
+        shipping_address: JSON.stringify(deliverTo),
+        notes: addressMissing
+          ? 'Order created from Stripe payment. DELIVERY ADDRESS MISSING: contact the customer before dispatch.'
+          : 'Order created from Stripe payment'
       }, { transaction: t });
 
       for (const item of cartItems) {
@@ -443,7 +511,7 @@ const confirmPayment = asyncHandler(async (req, res) => {
       id: order.id,
       customerEmail,
       customerName,
-      customerPhone: customerPhone || shippingAddress?.phone,
+      customerPhone: customerPhone || deliverTo.phone,
       orderNumber: order.order_number,
       totalAmount: order.total_amount,
       currency: order.currency,

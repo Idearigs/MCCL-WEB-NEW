@@ -100,6 +100,27 @@ const SHOP = {
 };
 
 
+// Everything a paid order needs before any payment button may charge the customer.
+// Shared by the card button and the Apple Pay / Google Pay button.
+const countryCode = (c: string) => (c === "United Kingdom" ? "GB" : c === "United States" ? "US" : c === "Canada" ? "CA" : undefined);
+const checkoutProblems = (f: any): string[] => {
+  const errors: string[] = [];
+  const blank = (v: any) => !v || String(v).trim() === "";
+  if (blank(f.email)) errors.push("Email is required");
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) errors.push("Please enter a valid email address");
+  if (blank(f.firstName)) errors.push("First name is required");
+  if (blank(f.lastName)) errors.push("Last name is required");
+  if (blank(f.address)) errors.push("Street address is required");
+  if (blank(f.city)) errors.push("City is required");
+  if (blank(f.postalCode)) errors.push("Postal code is required");
+  else if (f.postalCode.trim().length < 3) errors.push("Postal code must be at least 3 characters");
+  if (blank(f.phone)) errors.push("Phone number is required");
+  else if (!/^[\d\s\-\+\(\)]+$/.test(f.phone)) errors.push("Please enter a valid phone number");
+  if (blank(f.country) || f.country === "Country/Region") errors.push("Country is required");
+  if (!f.cartItems || f.cartItems.length === 0) errors.push("Your cart is empty. Please add items before checkout.");
+  return errors;
+};
+
 // ── Payment Form (Stripe) — logic unchanged, presentation restyled ──────────
 const PaymentForm = ({
   email, firstName, lastName, address, apartment, city, postalCode, country, phone,
@@ -109,18 +130,27 @@ const PaymentForm = ({
   const elements = useElements();
   const [paymentRequest, setPaymentRequest] = useState<any>(null);
 
+  // The wallet's "paymentmethod" handler below is registered once, so everything that
+  // runs from it must read the form through this ref. A plain closure keeps the EMPTY
+  // fields from the first render — that is how WTC-20261205-49446 lost its address.
+  const latest = useRef<any>({});
+  latest.current = { email, firstName, lastName, address, apartment, city, postalCode, country, phone, total, cartItems };
+
   const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1";
 
   // Create the server-validated PaymentIntent for the current cart.
   const createIntent = async (): Promise<{ paymentIntentId: string; clientSecret: string }> => {
+    const f = latest.current;
     const intentResponse = await fetch(`${API_URL}/payments/create-intent`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        amount: total,
+        amount: f.total,
         currency: "gbp",
-        description: `McCulloch Jewelry Purchase - ${cartItems.length} items`,
-        cartItems: cartItems.map((item: any) => ({
+        description: `McCulloch Jewelry Purchase - ${f.cartItems.length} items`,
+        customer: { name: `${f.firstName} ${f.lastName}`.trim(), email: f.email, phone: f.phone },
+        shippingAddress: { street: f.address, apartment: f.apartment || undefined, city: f.city, postalCode: f.postalCode, country: f.country, phone: f.phone },
+        cartItems: f.cartItems.map((item: any) => ({
           product_id: item.id.toString(),
           name: item.name,
           quantity: item.quantity,
@@ -142,15 +172,17 @@ const PaymentForm = ({
 
   // Confirm the order in our backend once Stripe reports the payment succeeded.
   const confirmOrder = async (paymentIntentId: string, payerName?: string, payerEmail?: string) => {
+    const f = latest.current;
     const confirmResponse = await fetch(`${API_URL}/payments/confirm`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         paymentIntentId,
-        customerEmail: payerEmail || email,
-        customerName: payerName || `${firstName} ${lastName}`,
-        shippingAddress: { street: address, apartment: apartment || undefined, city, postalCode, country, phone },
-        cartItems: cartItems.map((item: any) => ({
+        customerEmail: f.email || payerEmail,
+        customerName: `${f.firstName} ${f.lastName}`.trim() || payerName,
+        customerPhone: f.phone,
+        shippingAddress: { street: f.address, apartment: f.apartment || undefined, city: f.city, postalCode: f.postalCode, country: f.country, phone: f.phone },
+        cartItems: f.cartItems.map((item: any) => ({
           product_id: item.id.toString(),
           name: item.name,
           quantity: item.quantity,
@@ -193,6 +225,8 @@ const PaymentForm = ({
     pr.canMakePayment().then((result) => { if (result) setPaymentRequest(pr); }).catch(() => {});
 
     pr.on("paymentmethod", async (ev: any) => {
+      const problems = checkoutProblems(latest.current);
+      if (problems.length) { ev.complete("fail"); onError(problems.join("\n")); return; }
       try {
         const { paymentIntentId, clientSecret } = await createIntent();
         const { paymentIntent, error: confirmError } = await stripe.confirmCardPayment(
@@ -224,30 +258,8 @@ const PaymentForm = ({
       return;
     }
 
-    // Validation - Clear previous errors
-    const errors: string[] = [];
-
-    if (!email || email.trim() === "") {
-      errors.push("Email is required");
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      errors.push("Please enter a valid email address");
-    }
-    if (!firstName || firstName.trim() === "") errors.push("First name is required");
-    if (!lastName || lastName.trim() === "") errors.push("Last name is required");
-    if (!address || address.trim() === "") errors.push("Street address is required");
-    if (!city || city.trim() === "") errors.push("City is required");
-    if (!postalCode || postalCode.trim() === "") {
-      errors.push("Postal code is required");
-    } else if (postalCode.trim().length < 3) {
-      errors.push("Postal code must be at least 3 characters");
-    }
-    if (!phone || phone.trim() === "") {
-      errors.push("Phone number is required");
-    } else if (!/^[\d\s\-\+\(\)]+$/.test(phone)) {
-      errors.push("Please enter a valid phone number");
-    }
-    if (!country || country.trim() === "" || country === "Country/Region") errors.push("Country is required");
-    if (cartItems.length === 0) errors.push("Your cart is empty. Please add items before checkout.");
+    // Validation: the same checks the wallet button runs
+    const errors = checkoutProblems(latest.current);
 
     if (errors.length > 0) {
       onError(errors.join("\n"));
@@ -272,7 +284,7 @@ const PaymentForm = ({
               line2: apartment || undefined,
               city: city,
               postal_code: postalCode,
-              country: country === "United Kingdom" ? "GB" : "US",
+              country: countryCode(country),
             },
           },
         },
@@ -297,7 +309,13 @@ const PaymentForm = ({
       {/* Apple Pay / Google Pay: only rendered on supported devices */}
       {paymentRequest && (
         <div style={{ marginBottom: 20 }}>
-          <PaymentRequestButtonElement options={{ paymentRequest, style: { paymentRequestButton: { type: "default", theme: "dark", height: "52px" } } }} />
+          <PaymentRequestButtonElement
+            options={{ paymentRequest, style: { paymentRequestButton: { type: "default", theme: "dark", height: "52px" } } }}
+            onClick={(event) => {
+              const problems = checkoutProblems(latest.current);
+              if (problems.length) { event.preventDefault(); onError(problems.join("\n")); }
+            }}
+          />
           <div className="co-or"><span />Or pay by card<span /></div>
         </div>
       )}
