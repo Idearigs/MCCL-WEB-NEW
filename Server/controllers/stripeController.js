@@ -7,6 +7,7 @@ const { logger, postgresDB } = require('../config/database');
 const { Sequelize } = require('sequelize');
 const { sendOrderConfirmationEmail, sendOwnerOrderNotificationEmail, sendOrderStatusUpdateEmail } = require('../services/emailService');
 const { generateOrderNumber } = require('../utils/orderUtils');
+const { getWatchModels } = require('../models/watchModels');
 const { estimateDiamondPriceGBP } = require('../services/diamondPricingService');
 
 // Metal colour (as stored on a cart item) → the price_overrides keys it can map to.
@@ -493,6 +494,27 @@ const confirmPayment = asyncHandler(async (req, res) => {
     });
 
     // ── Background emails (not awaited) ──────────────────────────────────────
+    // First add each item's product code (SKU) for the owner. Looked up only after the
+    // order is committed and the customer has their answer, and every lookup is guarded,
+    // so a missing code can never fail or delay a paid order.
+    (async () => {
+    await Promise.all(createdItems.map(async (emailItem, k) => {
+      const src = cartItems[k] || {};
+      try {
+        if (src.type === 'watch') {
+          const { Watch } = getWatchModels() || {};
+          const w = Watch && isUuid(src.product_id) ? await Watch.findByPk(src.product_id, { attributes: ['sku', 'model_number'] }) : null;
+          if (w) emailItem.sku = w.sku || w.model_number || null;
+        } else {
+          const v = ProductVariant && isUuid(src.variant_id) ? await ProductVariant.findByPk(src.variant_id, { attributes: ['sku'] }) : null;
+          const p = !(v && v.sku) && Product && isUuid(src.product_id) ? await Product.findByPk(src.product_id, { attributes: ['sku'] }) : null;
+          emailItem.sku = (v && v.sku) || (p && p.sku) || emailItem.sku || null;
+        }
+      } catch (skuErr) {
+        logger.warn(`Order ${order.order_number}: could not look up the product code for item ${k + 1}: ${skuErr.message}`);
+      }
+    }));
+
     sendOrderConfirmationEmail({
       id: order.id,
       customerEmail,
@@ -517,10 +539,12 @@ const confirmPayment = asyncHandler(async (req, res) => {
       currency: order.currency,
       items: createdItems,
       shippingAddress: order.shipping_address,
-      createdAt: order.createdAt
+      createdAt: order.createdAt,
+      paymentIntentId,
     })
       .then(() => logger.info(`Owner order notification sent: ${order.order_number}`))
       .catch(emailError => logger.error(`Failed to send owner notification: ${emailError.message}`));
+    })().catch(bgErr => logger.error(`Order ${order.order_number}: background emails failed: ${bgErr.message}`));
   } catch (error) {
     logger.error('Error in confirmPayment:', { message: error.message });
     res.status(500).json({

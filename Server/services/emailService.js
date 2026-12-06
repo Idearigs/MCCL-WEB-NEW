@@ -4,7 +4,7 @@ const { logger } = require('../config/database');
 const FROM_ADDRESS = process.env.EMAIL_FROM || 'noreply@buymediamonds.co.uk';
 const FROM_NAME    = process.env.EMAIL_FROM_NAME || 'McCulloch';
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'has@mccullochjewellers.co.uk';
-const FRONTEND_URL  = process.env.FRONTEND_URL  || 'https://buymediamonds.co.uk';
+const FRONTEND_URL  = process.env.FRONTEND_URL  || 'https://mccullochjewellers.co.uk';
 // Owner/admin address that receives a notification for every new order.
 // Comma-separate OWNER_ORDER_EMAIL in the env to notify more than one person.
 const OWNER_ORDER_EMAIL = process.env.OWNER_ORDER_EMAIL || 'has@mccullochjewellers.co.uk';
@@ -58,7 +58,29 @@ function escHtmlDeep(v) {
   for (const [k, val] of Object.entries(v)) out[esc(k)] = escHtmlDeep(val);
   return out;
 }
-const escOrderForHtml = (o) => ({ ...escHtmlDeep(o || {}), customerEmail: o && o.customerEmail });
+// The order's address is stored as JSON text. It must be parsed BEFORE escaping: escaping
+// the text first turned its quotes into &quot;, JSON.parse failed, and every order email
+// showed only "United Kingdom" under the delivery address.
+const parseAddress = (a) => {
+  if (typeof a === 'string') { try { return JSON.parse(a) || {}; } catch { return {}; } }
+  return a && typeof a === 'object' ? a : {};
+};
+const escOrderForHtml = (o) => {
+  const src = { ...(o || {}) };
+  if ('shippingAddress' in src) src.shippingAddress = parseAddress(src.shippingAddress);
+  return { ...escHtmlDeep(src), customerEmail: o && o.customerEmail };
+};
+// Street, flat, town, county, postcode, country: in delivery-label order.
+const addressLinesOf = (a = {}) => [
+  a.street || a.line1 || '',
+  a.apartment || a.street2 || a.line2 || '',
+  a.city || '',
+  a.county || a.state || '',
+  a.postalCode || a.postal_code || '',
+  a.country || 'United Kingdom',
+].filter(Boolean);
+const addressIsMissing = (a = {}) => !(a.street || a.line1) || !a.city || !(a.postalCode || a.postal_code);
+const gbp = (v) => '£' + (parseFloat(v) || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const sendOrderConfirmationEmail = async (orderData) => {
   const {
@@ -78,19 +100,7 @@ const sendOrderConfirmationEmail = async (orderData) => {
     year: 'numeric', month: 'long', day: 'numeric',
   });
 
-  let address = shippingAddress;
-  if (typeof shippingAddress === 'string') {
-    try { address = JSON.parse(shippingAddress); } catch { address = {}; }
-  }
-
-  const addressLines = [
-    address?.street || address?.line1 || '',
-    address?.street2 || address?.line2 || '',
-    address?.city || '',
-    address?.county || address?.state || '',
-    address?.postalCode || address?.postal_code || '',
-    address?.country || 'United Kingdom',
-  ].filter(Boolean).join('<br>');
+  const addressLines = addressLinesOf(shippingAddress).join('<br>');
 
   const itemsHTML = items.map(item => {
     const attrs = item.attributes ? Object.entries(item.attributes)
@@ -215,6 +225,43 @@ const sendOrderConfirmationEmail = async (orderData) => {
 };
 
 /**
+ * Plain-text copy of the owner's order email: every detail, one per line, ready to
+ * copy into the shop's till / POS. Built from the raw (unescaped) order data.
+ */
+const ownerOrderText = (o = {}, orderDate = '') => {
+  const a = parseAddress(o.shippingAddress);
+  const missing = addressIsMissing(a);
+  const L = [];
+  L.push(`NEW ORDER ${o.orderNumber || ''}`, orderDate, '');
+  if (missing) L.push('*** DELIVERY ADDRESS MISSING: contact the customer before dispatch ***', '');
+  L.push('CUSTOMER', o.customerName || '', o.customerEmail || '', o.customerPhone || a.phone || '', '');
+  L.push('DELIVER TO');
+  if (missing) L.push('(no address given)');
+  else L.push(o.customerName || '', ...addressLinesOf(a), a.phone ? `Phone: ${a.phone}` : '');
+  L.push('', 'ITEMS');
+  for (const it of o.items || []) {
+    const at = it.attributes || {};
+    L.push(`${it.quantity} x ${it.product_name}`);
+    if (it.sku) L.push(`    Product code (SKU): ${it.sku}`);
+    for (const [k, v] of Object.entries(at)) {
+      if (v == null || typeof v === 'object' || ['priceKey', 'nivodaDiamond'].includes(k)) continue;
+      L.push(`    ${k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ')}: ${v}`);
+    }
+    const nd = at.nivodaDiamond;
+    if (nd && typeof nd === 'object') {
+      L.push(`    Centre diamond: ${[nd.carat && `${nd.carat}ct`, nd.shape, nd.color && `colour ${nd.color}`, nd.clarity && `clarity ${nd.clarity}`, nd.cut && `cut ${nd.cut}`].filter(Boolean).join(', ')}`);
+      if (nd.certNumber) L.push(`    Certificate: ${[nd.lab, nd.certNumber].filter(Boolean).join(' ')}`);
+      if (nd.nivodaId) L.push(`    Nivoda ref: ${nd.nivodaId}`);
+    }
+    L.push(`    ${gbp(it.total_price)}${parseInt(it.quantity, 10) > 1 ? ` (${gbp(it.unit_price)} each)` : ''}`);
+  }
+  L.push('', `TOTAL PAID: ${gbp(o.totalAmount)} ${o.currency || 'GBP'} by card (Stripe)`);
+  if (o.paymentIntentId) L.push(`Stripe ref: ${o.paymentIntentId}`);
+  L.push('', `Admin: ${FRONTEND_URL}/admin/orders`);
+  return L.join('\n');
+};
+
+/**
  * Notify the shop owner of a new order (sent to OWNER_ORDER_EMAIL).
  * Same order data shape as sendOrderConfirmationEmail.
  */
@@ -229,25 +276,17 @@ const sendOwnerOrderNotificationEmail = async (orderData) => {
     items = [],
     shippingAddress,
     createdAt,
+    paymentIntentId,
   } = escOrderForHtml(orderData);
 
   const orderDate = new Date(createdAt).toLocaleString('en-GB', {
-    year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    timeZone: 'Europe/London', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
   });
 
-  let address = shippingAddress;
-  if (typeof shippingAddress === 'string') {
-    try { address = JSON.parse(shippingAddress); } catch { address = {}; }
-  }
-  const addressLines = [
-    address?.name || '',
-    address?.street || address?.line1 || '',
-    address?.street2 || address?.line2 || '',
-    address?.city || '',
-    address?.county || address?.state || '',
-    address?.postalCode || address?.postal_code || '',
-    address?.country || 'United Kingdom',
-  ].filter(Boolean).join('<br>');
+  const address = shippingAddress || {};
+  const noAddress = addressIsMissing(address);
+  const addressLines = [customerName, ...addressLinesOf(address), address.phone ? `Phone: ${address.phone}` : '']
+    .filter(Boolean).join('<br>');
 
   const itemsHTML = items.map(item => {
     const a = item.attributes || {};
@@ -289,7 +328,8 @@ const sendOwnerOrderNotificationEmail = async (orderData) => {
         <td style="padding:14px 12px 14px 0; border-bottom:1px solid #f0e8da; vertical-align:top; width:60px;">${thumb}</td>
         <td style="padding:14px 0; border-bottom:1px solid #f0e8da; vertical-align:top;">
           <div style="font-weight:500; color:#1a1a1a;">${item.product_name}</div>
-          ${item.sku ? `<div style="font-size:12px; color:#9a8a70; margin-top:3px;">SKU: ${item.sku}</div>` : ''}
+          ${item.sku ? `<div style="font-size:13px; color:#1a1a1a; margin-top:4px;">Product code (SKU): <strong>${item.sku}</strong></div>` : ''}
+          ${parseInt(item.quantity, 10) > 1 ? `<div style="font-size:12px; color:#9a8a70; margin-top:3px;">${gbp(item.unit_price)} each</div>` : ''}
           ${attrs ? `<div style="font-size:12px; color:#9a8a70; margin-top:3px;">${attrs}</div>` : ''}
           ${diamondBlock}
         </td>
@@ -322,6 +362,10 @@ const sendOwnerOrderNotificationEmail = async (orderData) => {
               <div style="font-size:13px; color:#9ca3af; margin-top:4px;">${orderDate}</div>
             </div>
 
+            ${noAddress ? `<div style="background:#fdecea; border:1px solid #f5c2bd; border-radius:6px; padding:16px 20px; margin-bottom:28px; color:#a1251b; font-size:14px; line-height:1.6;">
+              <strong>DELIVERY ADDRESS MISSING.</strong> Contact the customer for their address before dispatch.
+            </div>` : ''}
+
             <div style="margin-bottom:28px;">
               <div style="font-size:13px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#1a1a1a; margin-bottom:12px;">Customer</div>
               <div style="color:#4b5563; line-height:1.8;">
@@ -353,8 +397,16 @@ const sendOwnerOrderNotificationEmail = async (orderData) => {
             </div>
 
             <div style="margin-bottom:28px;">
-              <div style="font-size:13px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#1a1a1a; margin-bottom:12px;">Ship To</div>
-              <div style="color:#4b5563; line-height:1.8;">${addressLines}</div>
+              <div style="font-size:13px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#1a1a1a; margin-bottom:12px;">Deliver To</div>
+              <div style="color:#4b5563; line-height:1.8;">${noAddress ? '<strong style="color:#a1251b;">No address given: contact the customer.</strong>' : addressLines}</div>
+            </div>
+
+            <div style="margin-bottom:28px;">
+              <div style="font-size:13px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#1a1a1a; margin-bottom:12px;">Payment</div>
+              <div style="color:#4b5563; line-height:1.8;">
+                Paid in full: <strong>£${totalFormatted} ${currency}</strong> by card (Stripe)<br>
+                ${paymentIntentId ? `Stripe ref: ${paymentIntentId}` : ''}
+              </div>
             </div>
 
             <div style="text-align:center; margin-top:32px;">
@@ -372,13 +424,15 @@ const sendOwnerOrderNotificationEmail = async (orderData) => {
 </body>
 </html>`;
 
+  const text = ownerOrderText(orderData, orderDate);
   const recipients = OWNER_ORDER_EMAIL.split(',').map(s => s.trim()).filter(Boolean);
   const transporter = createTransporter();
   const result = await transporter.sendMail({
     from:    `"${FROM_NAME}" <${FROM_ADDRESS}>`,
     to:      recipients,
-    subject: `New Order – ${orderNumber} – £${totalFormatted}`,
+    subject: `New Order – ${orderNumber} – £${totalFormatted}${noAddress ? ' – ADDRESS MISSING' : ''}`,
     html,
+    text,
     replyTo: customerEmail, // owner can reply straight to the customer
   });
 
