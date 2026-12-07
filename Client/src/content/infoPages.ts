@@ -287,6 +287,19 @@ export const INFO_PAGES: Record<string, InfoPage> = {
         "bullets": []
       },
       {
+        "heading": "Card Payments & Address Verification",
+        "paras": [
+          "To protect our customers against card fraud, all card payments are subject to security and verification checks. For orders paid by credit or debit card, including Apple Pay and Google Pay, the delivery address must match the billing address registered with the card issuer for the card used.",
+          "Orders that cannot be verified to our satisfaction will not be eligible for dispatch. If you would like to send a gift directly to someone else, please contact us before placing your order so that we can arrange this with you. Delays caused by verification checks do not affect your statutory rights.",
+          "Where the delivery address does not match the card's billing address, or where any part of an order cannot be verified, we may:"
+        ],
+        "bullets": [
+          "place the order on hold while we carry out additional security checks;",
+          "ask you to provide proof of identity and proof of address before dispatch; or",
+          "cancel the order and issue a full refund to the original payment method."
+        ]
+      },
+      {
         "heading": "Delivery",
         "paras": [
           "Delivery times are estimates only and may vary depending on product availability, bespoke manufacturing times or courier services. Please refer to our Delivery Information page for further details regarding delivery options and timescales."
