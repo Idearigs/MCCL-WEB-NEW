@@ -34,6 +34,7 @@ interface CatDef {
   only?: RegExp; // keep only products whose name matches (pendants share the necklaces category)
   styles: string[]; detailTitle: string; detailOptions: string[];
   stones?: string[]; // overrides the shared STONES list for this category
+  metals?: string[]; // metal colours, read from the product's metals rather than its name (see metalColours)
   band: { headline: string; body: string; guide: { k: string; title: string; meta: string; note: string }[] };
 }
 
@@ -52,6 +53,7 @@ const CATS: Record<string, CatDef> = {
     cta: { label: "Explore Our Bespoke Service", to: "/bespoke-design", kind: "link" },
     styles: ["Studs", "Hoops", "Huggies", "Drops", "Climbers"],
     stones: ["Natural diamond", "Lab-grown diamond", "Pearl", "Ruby", "Sapphire", "Emerald", "Topaz", "Aquamarine", "None"],
+    metals: ["Yellow gold", "White gold", "Rose gold", "Platinum"],
     detailTitle: "Fastening", detailOptions: ["Butterfly", "Screw", "Lever", "Hook"],
     band: {
       headline: "Earrings are the piece people get wrong.",
@@ -153,7 +155,21 @@ interface Product {
   is_featured?: boolean; in_stock?: boolean; is_live_stock?: boolean;
   category: { slug: string };
   image?: { url: string } | null; images?: { url: string; is_primary?: boolean }[];
+  available_metals?: { name?: string }[]; variants?: { metal_type?: string }[];
 }
+
+// Metal colours a piece comes in. Ready-to-ship pieces name their metal ("… in 9ct Yellow Gold");
+// made-to-order pieces are offered in every gold colour they have photos for (available_metals),
+// plus platinum when it is one of their options.
+const metalColours = (p: Product): string[] => {
+  const words = [p.name || "", ...(p.available_metals || []).map(m => m.name || ""), ...(p.variants || []).map(v => v.metal_type || "")].join(" | ").toLowerCase();
+  const out: string[] = [];
+  if (/yellow gold/.test(words)) out.push("Yellow gold");
+  if (/white gold/.test(words)) out.push("White gold");
+  if (/\b(rose|red) gold/.test(words)) out.push("Rose gold");
+  if (/platinum/.test(words)) out.push("Platinum");
+  return out;
+};
 
 type PanelKey = Key | "price" | "sort";
 const PRICE_MAX = 4400;
@@ -167,7 +183,7 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
   const groups: { key: Key; title: string; options: string[] }[] = useMemo(() => [
     { key: "availability", title: "Availability", options: [AVAIL_LIVE, AVAIL_ORDER] },
     { key: "style", title: "Style", options: cat.styles },
-    { key: "metal", title: "Metal", options: METALS },
+    { key: "metal", title: "Metal", options: cat.metals || METALS },
     { key: "stone", title: "Stone", options: cat.stones || STONES },
     { key: "detail", title: cat.detailTitle, options: cat.detailOptions },
   ], [cat]);
@@ -200,7 +216,7 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
       .finally(() => setLoading(false));
   }, [cat]);
 
-  // Links from the menus open the page already filtered: ?availability=ready|made-to-order, ?style=, ?stone=,
+  // Links from the menus open the page already filtered: ?availability=ready|made-to-order, ?style=, ?stone=, ?metal=,
   // and ?type= from the Jewellery menu ("Stud Earrings" ticks Studs). A link starts a fresh selection;
   // a return visit keeps the customer's own choices instead.
   useEffect(() => {
@@ -217,8 +233,9 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
       availability: /^(ready|live)/.test(av) ? [AVAIL_LIVE] : /^(made|order)/.test(av) ? [AVAIL_ORDER] : [],
       style: pick(searchParams.get("style") || searchParams.get("type"), cat.styles),
       stone: pick(searchParams.get("stone"), cat.stones || STONES),
+      metal: pick(searchParams.get("metal"), cat.metals || METALS),
     };
-    if (next.availability.length || next.style.length || next.stone.length) setSel(next);
+    if (next.availability.length || next.style.length || next.stone.length || next.metal.length) setSel(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, restored, cat]);
 
@@ -228,7 +245,7 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
       p,
       availability: [p.is_live_stock ? AVAIL_LIVE : AVAIL_ORDER],
       style: infer(name, cat.styles),
-      metal: infer(name, METALS, METAL_ALIASES),
+      metal: cat.metals ? metalColours(p) : infer(name, METALS, METAL_ALIASES),
       stone: (() => {
         let s = infer(name, (cat.stones || STONES).filter(x => x !== "None"), STONE_ALIASES);
         if (s.includes("Lab-grown diamond")) s = s.filter(x => x !== "Natural diamond");

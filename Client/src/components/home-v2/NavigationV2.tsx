@@ -452,6 +452,10 @@ const NavigationV2 = ({ solid: forceSolid = false }: { solid?: boolean }): JSX.E
             title: "Stone",
             links: ["Natural diamond", "Lab-grown diamond", "Pearl", "Ruby", "Sapphire", "Emerald"].map(x => ({ label: x, to: `/earrings?stone=${enc(x)}` })),
           },
+          {
+            title: "Metal",
+            links: ["Yellow gold", "White gold", "Rose gold", "Platinum"].map(x => ({ label: x, to: `/earrings?metal=${enc(x)}` })),
+          },
         ],
         feature: { title: "Design your own pair", to: "/bespoke-design", img: "/images/cat-earrings-480.jpg" },
       },
