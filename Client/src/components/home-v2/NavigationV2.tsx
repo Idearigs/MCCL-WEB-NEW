@@ -180,14 +180,71 @@ const profileIcon = (name: string): JSX.Element => {
     </svg>
   );
 };
+// A pair of earrings seen from the front, in the same fine line as the ring icons.
+const earringIcon = (style: string): JSX.Element => {
+  const k = style.toLowerCase();
+  const gem = (cx: number, cy: number, r: number) => (
+    <g>
+      <circle cx={cx} cy={cy} r={r} fill={PAGE} stroke={INK} strokeWidth="0.9" />
+      {r > 2.2 && <circle cx={cx} cy={cy} r={r * 0.5} fill="none" stroke={INK} strokeWidth="0.45" opacity="0.7" />}
+    </g>
+  );
+  const pair = (draw: (x: number) => JSX.Element) => <>{draw(10)}{draw(22)}</>;
+  let body: JSX.Element;
+  if (k.includes("hoop")) body = pair(x => <circle cx={x} cy="8.4" r="5.6" fill="none" stroke={INK} strokeWidth="0.9" />);
+  else if (k.includes("huggie")) body = pair(x => (
+    <g>
+      <circle cx={x} cy="8.4" r="4.1" fill="none" stroke={INK} strokeWidth="2.1" />
+      <circle cx={x} cy="8.4" r="4.1" fill="none" stroke={PAGE} strokeWidth="0.9" strokeDasharray="0.9 1.3" />
+    </g>
+  ));
+  else if (k.includes("drop")) body = pair(x => (
+    <g>
+      {gem(x, 2.6, 1.5)}
+      <path d={`M${x} 4.1V6.6`} stroke={INK} strokeWidth="0.8" />
+      <path d={`M${x} 6.6C${x + 2.9} 9.6 ${x + 2.9} 13.8 ${x} 13.8C${x - 2.9} 13.8 ${x - 2.9} 9.6 ${x} 6.6Z`} fill={PAGE} stroke={INK} strokeWidth="0.9" strokeLinejoin="round" />
+    </g>
+  ));
+  else if (k.includes("climber")) body = pair(x => (
+    <g>{[[x - 2.6, 12.6, 1.9], [x - 0.6, 9.4, 1.6], [x + 1.2, 6.5, 1.3], [x + 2.8, 4, 1.05]].map(([cx, cy, r], i) => <circle key={i} cx={cx} cy={cy} r={r} fill={PAGE} stroke={INK} strokeWidth="0.8" />)}</g>
+  ));
+  else body = pair(x => gem(x, 8, 3.4)); // studs
+  return <svg viewBox="0 0 32 16" width="42" height="21" aria-hidden="true" style={{ flex: "none", display: "block" }}>{body}</svg>;
+};
+// A pearl: soft lustre rather than facets.
+const pearlIcon = (): JSX.Element => (
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style={{ flex: "none", display: "block" }}>
+    <defs>
+      <radialGradient id="v2pearl" cx="36%" cy="32%" r="78%">
+        <stop offset="0" stopColor="#FFFFFF" /><stop offset="0.5" stopColor="#F1ECE2" /><stop offset="1" stopColor="#CFC6B6" />
+      </radialGradient>
+    </defs>
+    <circle cx="12" cy="12" r="10.5" fill="url(#v2pearl)" stroke="rgba(40,50,60,0.22)" strokeWidth="0.6" />
+    <ellipse cx="8.6" cy="8" rx="2.6" ry="1.7" fill="#FFFFFF" opacity="0.85" transform="rotate(-30 8.6 8)" />
+  </svg>
+);
 const menuIcon = (colTitle: string, label: string): JSX.Element | null => {
   const t = colTitle.toLowerCase();
+  if (t.includes("earring style")) return earringIcon(label); // before "ring style", which it contains
   if (t.includes("ring type")) return ringIcon(label);
   if (t.includes("ring style")) return bandIcon(label);
   if (t === "profile") return profileIcon(label);
   if (t.includes("gemstone")) return gemIcon(label);
+  if (t === "stone") return /pearl/i.test(label) ? pearlIcon() : gemIcon(label);
   if (t.includes("metal")) return metalIcon(label);
   return null;
+};
+
+// The two ways to buy, shown at the top of a menu: in stock now, or made for the customer.
+const WAYS: Record<string, { label: string; note: string; to: string }[]> = {
+  engagement: [
+    { label: "Ready to ship", note: "In the showroom now. Ships in 48 hours.", to: "/rings?availability=live" },
+    { label: "Made to order", note: "Made for you, in up to six weeks.", to: "/rings?availability=order" },
+  ],
+  earrings: [
+    { label: "Ready to ship", note: "In our showroom now. Ships in 48 hours.", to: "/earrings?availability=ready" },
+    { label: "Made to order", note: "Made in our workshop in your choice of gold or platinum. Up to six weeks.", to: "/earrings?availability=made-to-order" },
+  ],
 };
 
 const NAV_ITEMS = [
@@ -196,7 +253,7 @@ const NAV_ITEMS = [
   { key: "jewellery", label: "Jewellery", to: "/jewellery", hasMenu: true },
   { key: "pendants", label: "Pendants", to: "/pendants", hasMenu: false },
   { key: "bracelets", label: "Bracelets", to: "/bracelets", hasMenu: false },
-  { key: "earrings", label: "Earrings", to: "/earrings", hasMenu: false },
+  { key: "earrings", label: "Earrings", to: "/earrings", hasMenu: true },
   { key: "watches", label: "Watches", to: "/watches", hasMenu: true },
   { key: "bespoke", label: "Bespoke", to: "/bespoke-design", hasMenu: false },
   { key: "story", label: "Our story", to: "/our-story", hasMenu: false },
@@ -385,6 +442,19 @@ const NavigationV2 = ({ solid: forceSolid = false }: { solid?: boolean }): JSX.E
         ],
         feature: { title: "Made in pairs", to: "/wedding", img: "/images/Wedding.jpg" },
       },
+      earrings: {
+        columns: [
+          {
+            title: "Earring style",
+            links: ["Studs", "Hoops", "Huggies", "Drops"].map(x => ({ label: x, to: `/earrings?style=${enc(x)}` })),
+          },
+          {
+            title: "Stone",
+            links: ["Natural diamond", "Lab-grown diamond", "Pearl", "Ruby", "Sapphire", "Emerald"].map(x => ({ label: x, to: `/earrings?stone=${enc(x)}` })),
+          },
+        ],
+        feature: { title: "Design your own pair", to: "/bespoke-design", img: "/images/cat-earrings-480.jpg" },
+      },
       jewellery: {
         columns: [
           {
@@ -450,13 +520,10 @@ const NavigationV2 = ({ solid: forceSolid = false }: { solid?: boolean }): JSX.E
               <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 3fr) minmax(0, 0.9fr)", gap: "clamp(28px, 4vw, 72px)", alignItems: "start", padding: "clamp(30px, 2.8vw, 44px) clamp(24px, 3vw, 52px) clamp(32px, 3vw, 48px)", maxWidth: 1354, margin: "0 auto" }}>
                 <div>
                   <div style={{ fontFamily: FONT_DISPLAY, fontSize: "clamp(22px, 1.9vw, 28px)", lineHeight: 1.18, color: T.text }}>{activeItem?.label}</div>
-                  {/* Rings can be bought two ways; say so before the detailed lists */}
-                  {activeItem?.key === "engagement" && (
+                  {/* Rings and earrings can be bought two ways; say so before the detailed lists */}
+                  {activeItem && WAYS[activeItem.key] && (
                     <div style={{ marginTop: 20, borderTop: `1px solid ${T.rule}` }}>
-                      {[
-                        { label: "Ready to ship", note: "In the showroom now. Ships in 48 hours.", to: "/rings?availability=live" },
-                        { label: "Made to order", note: "Made for you, in up to six weeks.", to: "/rings?availability=order" },
-                      ].map(o => (
+                      {WAYS[activeItem.key].map(o => (
                         <Link key={o.to} to={o.to} className="v2nav-way" style={{ display: "block", padding: "13px 0", borderBottom: `1px solid ${T.rule}` }}>
                           <span style={{ display: "block", fontSize: 14, fontWeight: 500, color: T.ink }}>{o.label}</span>
                           <span style={{ display: "block", marginTop: 3, fontSize: 12.5, lineHeight: 1.5, color: T.muted }}>{o.note}</span>
@@ -620,7 +687,7 @@ const NavigationV2 = ({ solid: forceSolid = false }: { solid?: boolean }): JSX.E
                           <div style={{ paddingBottom: 16, animation: "v2subIn 0.3s cubic-bezier(0.22,1,0.36,1)" }}>
                             <Link to={item.to} onClick={() => setMobileOpen(false)} className="v2nav-shopall" style={{ marginTop: 0, marginBottom: 12 }}>{item.key === "services" ? "All services" : `Shop all ${item.label.toLowerCase()}`}</Link>
                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 16px" }}>
-                              {content.columns.flatMap(c => c.links).slice(0, 12).map((l, li) => (
+                              {[...(WAYS[item.key] || []), ...content.columns.flatMap(c => c.links)].slice(0, 12).map((l, li) => (
                                 <Link key={li} to={l.to} onClick={() => setMobileOpen(false)} style={{ padding: "9px 0", fontSize: 13, color: T.muted }}>{l.label}</Link>
                               ))}
                             </div>

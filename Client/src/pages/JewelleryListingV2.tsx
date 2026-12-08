@@ -33,11 +33,14 @@ interface CatDef {
   cta?: { label: string; to: string; kind: "link" | "button" };
   only?: RegExp; // keep only products whose name matches (pendants share the necklaces category)
   styles: string[]; detailTitle: string; detailOptions: string[];
+  stones?: string[]; // overrides the shared STONES list for this category
   band: { headline: string; body: string; guide: { k: string; title: string; meta: string; note: string }[] };
 }
 
 const METALS = ["Platinum", "18ct White Gold", "18ct Yellow Gold", "18ct Rose Gold"];
 const STONES = ["Diamond", "Sapphire", "Emerald", "None"];
+// "Natural diamond" matches any diamond; a lab-grown match then takes it out (see rows below).
+const STONE_ALIASES: Record<string, string[]> = { "Natural diamond": ["diamond"], "Lab-grown diamond": ["lab diamond", "lab-grown", "lab grown"] };
 
 const CATS: Record<string, CatDef> = {
   earrings: {
@@ -47,7 +50,8 @@ const CATS: Record<string, CatDef> = {
       "Looking for something unique? Let us create your perfect pair with our bespoke jewellery service.",
     ],
     cta: { label: "Explore Our Bespoke Service", to: "/bespoke-design", kind: "link" },
-    styles: ["Studs", "Hoops", "Drops", "Climbers"],
+    styles: ["Studs", "Hoops", "Huggies", "Drops", "Climbers"],
+    stones: ["Natural diamond", "Lab-grown diamond", "Pearl", "Ruby", "Sapphire", "Emerald", "Topaz", "Aquamarine", "None"],
     detailTitle: "Fastening", detailOptions: ["Butterfly", "Screw", "Lever", "Hook"],
     band: {
       headline: "Earrings are the piece people get wrong.",
@@ -164,7 +168,7 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
     { key: "availability", title: "Availability", options: [AVAIL_LIVE, AVAIL_ORDER] },
     { key: "style", title: "Style", options: cat.styles },
     { key: "metal", title: "Metal", options: METALS },
-    { key: "stone", title: "Stone", options: STONES },
+    { key: "stone", title: "Stone", options: cat.stones || STONES },
     { key: "detail", title: cat.detailTitle, options: cat.detailOptions },
   ], [cat]);
 
@@ -196,11 +200,27 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
       .finally(() => setLoading(false));
   }, [cat]);
 
-  // ?style= from a link ticks that style (not on a return visit, where the customer's own choices come back).
+  // Links from the menus open the page already filtered: ?availability=ready|made-to-order, ?style=, ?stone=,
+  // and ?type= from the Jewellery menu ("Stud Earrings" ticks Studs). A link starts a fresh selection;
+  // a return visit keeps the customer's own choices instead.
   useEffect(() => {
     if (restored) return;
-    const style = searchParams.get("style"); if (style) setSel(s => ({ ...s, style: [style] }));
-  }, [searchParams, restored]);
+    const pick = (raw: string | null, options: string[]) => {
+      if (!raw) return [];
+      const v = raw.toLowerCase().trim();
+      const exact = options.find(o => o.toLowerCase() === v || o.toLowerCase().replace(/s$/, "") === v.replace(/s$/, ""));
+      return exact ? [exact] : infer(raw, options);
+    };
+    const av = (searchParams.get("availability") || "").toLowerCase();
+    const next: Record<Key, string[]> = {
+      ...NONE,
+      availability: /^(ready|live)/.test(av) ? [AVAIL_LIVE] : /^(made|order)/.test(av) ? [AVAIL_ORDER] : [],
+      style: pick(searchParams.get("style") || searchParams.get("type"), cat.styles),
+      stone: pick(searchParams.get("stone"), cat.stones || STONES),
+    };
+    if (next.availability.length || next.style.length || next.stone.length) setSel(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, restored, cat]);
 
   const rows = useMemo(() => products.map(p => {
     const name = p.name || "";
@@ -209,7 +229,11 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
       availability: [p.is_live_stock ? AVAIL_LIVE : AVAIL_ORDER],
       style: infer(name, cat.styles),
       metal: infer(name, METALS, METAL_ALIASES),
-      stone: (() => { const s = infer(name, STONES.filter(x => x !== "None")); return s.length ? s : ["None"]; })(),
+      stone: (() => {
+        let s = infer(name, (cat.stones || STONES).filter(x => x !== "None"), STONE_ALIASES);
+        if (s.includes("Lab-grown diamond")) s = s.filter(x => x !== "Natural diamond");
+        return s.length ? s : ["None"];
+      })(),
       detail: infer(name, cat.detailOptions),
       price: p.sale_price || p.base_price || 0,
       hasImage: !!(p.image?.url || p.images?.[0]?.url),
