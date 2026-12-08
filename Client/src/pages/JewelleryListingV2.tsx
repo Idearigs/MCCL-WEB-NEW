@@ -366,6 +366,23 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
     </div>
   );
   const ready = results.filter(r => r.inStock), bespoke = results.filter(r => !r.inStock);
+  // Two-section pages: the first section shows a short preview so the second one is
+  // reached after a short scroll, and links at the top say both sections exist.
+  const READY_PREVIEW = 12;
+  const [readyAll, setReadyAll] = useListingState("readyAll", false);
+  const readyShown = readyAll || bespoke.length === 0 ? ready : ready.slice(0, READY_PREVIEW);
+  const jumpTo = (id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--v2nav-h")) || 113;
+    const barH = Math.max(0, ...Array.from(document.querySelectorAll<HTMLElement>(".erv2-bar, .erv2-triggerbar")).map(b => b.offsetHeight));
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - navH - barH - 24, behavior: "smooth" });
+  };
+  const sectionLink = (id: string, label: string, n: number) => (
+    <button type="button" className="jl-tab" onClick={() => jumpTo(id)} style={{ cursor: "pointer", background: "transparent", borderTop: 0, borderLeft: 0, borderRight: 0, fontFamily: FONT_BODY }}>
+      {label} <span style={{ color: T.textMuted }}>({n})</span>
+    </button>
+  );
 
   return (
     <div style={{ background: GROUND, color: T.text, fontFamily: FONT_BODY, minHeight: "100vh", WebkitFontSmoothing: "antialiased", MozOsxFontSmoothing: "grayscale", textRendering: "optimizeLegibility" } as React.CSSProperties}>
@@ -511,7 +528,21 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
                 </div>
               ) : split ? (
                 <>
-                  {ready.length > 0 && <>{groupHead("Ready to ship", "In our showroom now. Ships in 48 hours.")}{grid(ready)}</>}
+                  {ready.length > 0 && bespoke.length > 0 && (
+                    <nav aria-label="Sections on this page" style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: "8px clamp(22px, 3vw, 44px)", marginTop: "clamp(26px, 2.6vw, 38px)" }}>
+                      {sectionLink("ready-to-ship", "Ready to ship", ready.length)}
+                      {sectionLink(madeHead.id, madeHead.title, bespoke.length)}
+                    </nav>
+                  )}
+                  {ready.length > 0 && <div id="ready-to-ship">{groupHead("Ready to ship", "In our showroom now. Ships in 48 hours.")}{grid(readyShown)}
+                    {readyShown.length < ready.length && (
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, marginTop: "clamp(32px, 3.2vw, 48px)" }}>
+                        <button type="button" className="erv2-more" onClick={() => setReadyAll(true)}
+                          style={{ padding: "15px 34px", cursor: "pointer", background: "transparent", border: `1px solid ${T.text}`, fontFamily: FONT_BODY, fontSize: 11.5, letterSpacing: "0.14em", textTransform: "uppercase", color: T.text }}>Show all {ready.length} ready to ship</button>
+                        <button type="button" className="erv2-textlink" onClick={() => jumpTo(madeHead.id)} style={{ cursor: "pointer", background: "transparent", borderTop: 0, borderLeft: 0, borderRight: 0, fontFamily: FONT_BODY, fontSize: 13, color: T.textMuted }}>or see {madeHead.title.toLowerCase()} below ↓</button>
+                      </div>
+                    )}
+                  </div>}
                   {bespoke.length > 0 && <div id={madeHead.id}>{groupHead(madeHead.title, madeHead.note)}{grid(bespoke)}</div>}
                 </>
               ) : (
