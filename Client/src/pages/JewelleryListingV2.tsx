@@ -314,7 +314,11 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
   );
 
   // Bracelets: ready-to-ship stock and made-to-order pieces are shown apart, all at once.
-  const split = cat.slug === "bracelets";
+  // Bracelets and earrings list in two sections: ready to ship first, then made to order.
+  const split = cat.slug === "bracelets" || cat.slug === "earrings";
+  const madeHead = cat.slug === "bracelets"
+    ? { id: "bespoke", title: "Bespoke bracelets", note: "Made to order in our own workshop, in your choice of gold and stones. Please allow up to 6 weeks." }
+    : { id: "made-to-order", title: "Made to order", note: "Made to order in our own workshop, in your choice of gold or platinum. Please allow up to 6 weeks." };
 
   const card = ({ p, inStock }: typeof results[number]) => {
     const imgs = p.images || [];
@@ -508,7 +512,7 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
               ) : split ? (
                 <>
                   {ready.length > 0 && <>{groupHead("Ready to ship", "In our showroom now. Ships in 48 hours.")}{grid(ready)}</>}
-                  {bespoke.length > 0 && <div id="bespoke">{groupHead("Bespoke bracelets", "Made to order in our own workshop, in your choice of gold and stones. Please allow up to 6 weeks.")}{grid(bespoke)}</div>}
+                  {bespoke.length > 0 && <div id={madeHead.id}>{groupHead(madeHead.title, madeHead.note)}{grid(bespoke)}</div>}
                 </>
               ) : (
                 <>
