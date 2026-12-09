@@ -28,7 +28,10 @@ const money = (n: number | null | undefined) => (n == null ? '' : '£' + Math.ro
 // Allied Gold's size list, F to Z+6½ in half sizes. Plain bands come in two gauges, and the size
 // decides which: up to Q½ the ladies' weights, from R the heavier gents' weights (Allied Gold's own
 // order page applies the same rule), so the price steps up at R.
-const RING_SIZES = ['F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'Z+1', 'Z+2', 'Z+3', 'Z+4', 'Z+5', 'Z+6'].flatMap(s => [s, `${s}½`]);
+const SIZE_LETTERS = ['F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'Z+1', 'Z+2', 'Z+3', 'Z+4', 'Z+5', 'Z+6'];
+const RING_SIZES = SIZE_LETTERS.flatMap(s => [s, `${s}½`]);
+// The desktop size grid, as on Allied Gold's order page, split into its two price bands.
+const SIZE_ROWS = [SIZE_LETTERS.slice(0, SIZE_LETTERS.indexOf('R')), SIZE_LETTERS.slice(SIZE_LETTERS.indexOf('R'))];
 const GENTS_FROM = RING_SIZES.indexOf('R');
 const bandOf = (sz: string) => (RING_SIZES.indexOf(sz) >= GENTS_FROM ? 'Gents' : 'Ladies');
 const WEIGHT_ORDER = ['Light', 'Medium', 'Heavy', 'Ultra Heavy'];
@@ -166,7 +169,7 @@ const CSS = `
   .wr-price { margin-top: 12px; font-size: 20px; letter-spacing: 0.04em; line-height: 1.2; font-variant-numeric: tabular-nums lining-nums; }
   .wr-sub { margin: 10px auto 0; max-width: 46ch; font-size: 14px; line-height: 1.6; color: ${T.textMuted}; }
 
-  /* the order card: every decision side by side */
+  /* the order card: every decision (side by side on a wide screen without the two columns) */
   .wr-card { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(30px, 3.4vw, 52px) clamp(32px, 4vw, 68px); max-width: 1320px; margin: 0 auto; padding: clamp(34px, 4vw, 56px) ${pageX} 0; }
   .wr-group { min-width: 0; }
   .wr-lab { font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; color: ${T.textMuted}; }
@@ -228,9 +231,47 @@ const CSS = `
   .wr-promise { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 24px; max-width: 1080px; margin: clamp(34px, 4vw, 52px) auto 0; }
   .wr-promise div { padding-top: 18px; border-top: 1px solid ${T.gold}; font-family: ${FONT_DISPLAY}; font-size: 18px; line-height: 1.3; color: ${T.text}; }
 
-  .wr-bar-fixed { display: none; }
+  .wr-bar-fixed, .wr-recap, .wr-sizegrid { display: none; }
   .wr-state { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 40px ${pageX}; text-align: center; }
   .wr-state h1 { font-family: ${FONT_DISPLAY}; font-weight: 400; font-size: clamp(28px, 3.4vw, 44px); margin: 0; }
+
+  /* desktop and tablet: the ring on the left stays pinned while the choices sit in one column on the
+     right, with the price at the top and the button at the bottom, so nothing has to be hunted for. */
+  @media (min-width: 861px) {
+    .wr-top { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(400px, 0.78fr); align-items: start; border-bottom: 1px solid ${T.line}; }
+    .wr-stage { top: var(--v2nav-h, 113px); height: calc(100vh - var(--v2nav-h, 113px)); min-height: 460px; max-height: 900px; border-bottom: 0; border-right: 1px solid ${T.line}; }
+    .wr-panel { min-width: 0; max-width: 620px; padding: clamp(30px, 3.2vw, 52px) clamp(28px, 3.6vw, 64px) clamp(40px, 4vw, 64px); }
+    .wr-head { max-width: none; margin: 0; padding: 0; text-align: left; }
+    .wr-h1 { font-size: clamp(34px, 3.1vw, 48px); margin-top: 10px; }
+    .wr-price { margin-top: 10px; font-size: 22px; }
+    .wr-sub { margin: 10px 0 0; }
+    .wr-card { display: block; max-width: none; margin: clamp(22px, 2.4vw, 32px) 0 0; padding: 0; }
+    .wr-group { padding: 20px 0 22px; border-top: 1px solid ${T.line}; }
+    .wr-group:last-child { border-bottom: 1px solid ${T.line}; }
+    .wr-words { margin-top: 8px; }
+    .wr-metals { margin-top: 14px; }
+    .wr-scale { margin-top: 14px; }
+    .wr-sizenote, .wr-fact { max-width: none; }
+    /* the size grid replaces the dropdown; the row captions carry the price step, so the note goes */
+    .wr-sizegrid { display: grid; gap: 14px; margin-top: 14px; }
+    .wr-size .wr-select, .wr-sizegrid ~ .wr-sizenote { display: none; }
+    .wr-size { margin-top: 10px; }
+    .wr-sizecap { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: 12.5px; color: ${T.textMuted}; }
+    .wr-sizecap b { font-weight: 400; font-size: 14px; color: ${T.text}; font-variant-numeric: tabular-nums lining-nums; }
+    .wr-sizerow { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 3px; }
+    .wr-tile { position: relative; display: grid; grid-template-rows: 1fr 1fr; border: 1px solid ${T.ruleStrong}; }
+    .wr-tile::after { content: ""; position: absolute; left: 28%; right: 28%; top: 50%; height: 1px; background: ${T.ruleStrong}; pointer-events: none; }
+    .wr-tile button { height: 26px; padding: 0; border: 0; background: transparent; cursor: pointer; font-size: 10.5px; letter-spacing: 0.02em; color: ${T.textMuted}; white-space: nowrap; transition: color 0.2s ease, background 0.2s ease; }
+    .wr-tile button:hover { color: ${T.text}; background: rgba(28,26,23,0.05); }
+    .wr-tile button[aria-checked="true"] { background: ${T.ink}; color: ${T.cream}; }
+    .wr-buy { max-width: none; margin: 0; padding: 22px 0 0; text-align: left; }
+    .wr-recap { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; margin-bottom: 16px; }
+    .wr-recap span { min-width: 0; font-size: 13.5px; line-height: 1.5; color: ${T.textMuted}; }
+    .wr-recap strong { flex: none; font-weight: 400; font-size: 20px; letter-spacing: 0.03em; font-variant-numeric: tabular-nums lining-nums; }
+    .wr-btn { max-width: none; }
+    .wr-note { margin: 14px 0 0; max-width: none; }
+    .wr-quiet { justify-content: flex-start; margin-top: 12px; }
+  }
 
   @media (max-width: 860px) {
     .wr { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
@@ -377,6 +418,20 @@ const WeddingRingDetail = (): JSX.Element => {
     setSize(s);
     if (isClassic && bandOf(s) !== curGender && genders.includes(bandOf(s))) pickGender(bandOf(s));
   };
+  // The same band in the other gauge, loaded for its price so the size grid can show both prices.
+  const otherGender = curGender === 'Gents' ? 'Ladies' : 'Gents';
+  const twinId: string | undefined = isClassic && genders.length > 1 ? find(otherGender, curProfile, curWidth, twinWeight(otherGender))?.id : undefined;
+  const [twin, setTwin] = useState<any>(null);
+  useEffect(() => {
+    setTwin(null);
+    if (!twinId) return;
+    let alive = true;
+    fetch(`${API_BASE_URL}/wedding/designs/${encodeURIComponent(twinId)}`)
+      .then(r => r.json())
+      .then(d => { if (alive && d.success) setTwin(d.design); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [twinId]);
   const pickProfile = (p: string) => go(find(curGender, p, curWidth, curWeight) || members.find(m => facet(m, 'profile') === p && genderOf(m) === curGender));
   const pickWidth = (w: string) => go(find(curGender, curProfile, w, curWeight) || members.find(m => facet(m, 'width') === w && genderOf(m) === curGender && facet(m, 'profile') === curProfile));
   const pickWeight = (wt: string) => go(find(curGender, curProfile, curWidth, wt));
@@ -421,6 +476,9 @@ const WeddingRingDetail = (): JSX.Element => {
   const diamonds = isSet ? diamondLine(curRow) : '';
 
   const price = curRow?.price ?? design?.priceFrom ?? null;
+  const twinPrice: number | null = twin?.variationRows?.find((r: any) => r.metal === metal)?.price ?? null;
+  const bandPrice: Record<string, number | null> = { [curGender]: price, [otherGender]: twinPrice };
+  const showBands = isClassic && !!twinId;
   const hero = design?.hero || {};
   const heroImg = hero[imgWay] || hero.W || hero.Y || hero.R;
   // A design can carry a spin object whose templates are all empty; only treat it as turnable
@@ -472,7 +530,7 @@ const WeddingRingDetail = (): JSX.Element => {
   const bar = (mm: number) => <i style={{ width: Math.max(6, Math.round(mm * 4)), background: BAR[curWay] || BAR.W }} />;
   const lab = (name: string, value?: string) => <div className="wr-lab">{name}{value ? <>: <b>{value}</b></> : null}</div>;
 
-  // Every decision, in order. Side by side on a laptop; one at a time behind a strip on a phone.
+  // Every decision, in order. Stacked in the right-hand column on a laptop; one at a time behind a strip on a phone.
   const groups: { key: string; name: string; node: React.ReactNode }[] = [];
   const words = (key: string, label: string, items: { id: string | number; text: string; on: boolean; pick: () => void }[]) => (
     <div className="wr-words" role="radiogroup" aria-label={label}>{items.map(it => <button key={it.id} type="button" role="radio" aria-checked={it.on} data-radio={key} className="wr-word" onClick={it.pick}>{it.text}</button>)}</div>
@@ -510,6 +568,25 @@ const WeddingRingDetail = (): JSX.Element => {
   if (onRequest) specs.filter(([k]) => /^available/i.test(k)).forEach(([k, v]) => { const name = k.replace(/^available\s+/i, '').replace(/^./, c => c.toUpperCase()); groups.push({ key: name.toLowerCase(), name, node: <>{lab(name)}<p className="wr-fact">{v}</p></> }); });
   if (!onRequest) groups.push({ key: 'size', name: 'Size', node: (
     <>{lab('Finger size', `UK ${size}`)}
+      {/* Desktop: Allied Gold's size grid. The top of each tile is the whole size, the bottom the half. */}
+      <div className="wr-sizegrid" role="radiogroup" aria-label="Finger size">
+        {SIZE_ROWS.map((letters, i) => {
+          const band = i === 0 ? 'Ladies' : 'Gents';
+          return (
+            <div key={band} className="wr-sizeband" data-band={band}>
+              {showBands && <div className="wr-sizecap"><span>{i === 0 ? 'Sizes F to Q½' : 'Sizes R to Z+6½, made heavier'}</span>{bandPrice[band] != null && <b>{money(bandPrice[band])}</b>}</div>}
+              <div className="wr-sizerow">
+                {letters.map(l => (
+                  <div key={l} className="wr-tile">
+                    <button type="button" role="radio" aria-checked={size === l} aria-label={`UK ${l}`} data-size={l} onClick={() => pickSize(l)}>{l}</button>
+                    <button type="button" role="radio" aria-checked={size === `${l}½`} aria-label={`UK ${l}½`} data-size={`${l}½`} onClick={() => pickSize(`${l}½`)}>½</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
       <div className="wr-size">
         <select className="wr-select" aria-label="Finger size" value={size} onChange={e => pickSize(e.target.value)}>{RING_SIZES.map(sz => <option key={sz} value={sz}>UK {sz}</option>)}</select>
         <Link to="/ring-size-guide" className="wr-link">Size guide</Link>
@@ -533,6 +610,9 @@ const WeddingRingDetail = (): JSX.Element => {
           {hasSpin && <div className="wr-turn">Drag to turn</div>}
         </div>
 
+        {/* Desktop: the ring pinned on the left, everything to decide in one column on the right.
+            On a phone this panel is just a block, so the stacked layout is unchanged. */}
+        <div className="wr-panel">
         <header className="wr-head">
           <div className="wr-eyebrow">Wedding ring{kind ? ` · ${kind}` : ''}</div>
           <h1 className="wr-h1">{title}</h1>
@@ -550,6 +630,8 @@ const WeddingRingDetail = (): JSX.Element => {
         </div>
 
         <div className="wr-buy">
+          {/* Desktop: what is being bought and its price, right above the button (the phone has its bottom bar). */}
+          <div className="wr-recap"><span>{summary}</span><strong>{onRequest ? 'Price on request' : money(price)}</strong></div>
           {onRequest
             ? <Link to="/contact" className="wr-btn">Enquire about this ring</Link>
             : <button type="button" className="wr-btn" data-addbag onClick={handleAdd}>{added ? 'Added to bag' : 'Add to bag'}</button>}
@@ -558,6 +640,7 @@ const WeddingRingDetail = (): JSX.Element => {
             <button type="button" className="wr-link" aria-pressed={saved} data-savebtn onClick={() => toggleFavorite(String(design.id), design.name, heroImg ? getMediaUrl(heroImg) : '', window.location.pathname)}>{saved ? 'Saved' : 'Save'}</button>
             <Link to="/visit-us" className="wr-link">Try it on in the showroom</Link>
           </div>
+        </div>
         </div>
 
         </div>
@@ -583,7 +666,7 @@ const WeddingRingDetail = (): JSX.Element => {
         </section>
       </main>
 
-      <DiamondHelpNudge productName={design.name} title="Got lost customising your ring?" subtitle="Width, weight, metal: we’ll help you choose the perfect band." />
+      <DiamondHelpNudge side="left" productName={design.name} title="Got lost customising your ring?" subtitle="Width, weight, metal: we’ll help you choose the perfect band." />
       <FooterV2 />
 
       <div className="wr-bar-fixed">

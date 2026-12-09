@@ -10,7 +10,8 @@ import { T, FONT_DISPLAY, FONT_BODY } from './home-v2/tokens';
 const WHATSAPP = '447859888649'; // +44 7859 888649
 const DELAY_MS = 15_000;         // 15 seconds on the page
 
-export default function DiamondHelpNudge({ productName, title, subtitle }: { productName?: string; title?: string; subtitle?: string }) {
+// side: which bottom corner it sits in. Pages with their buy column on the right use 'left' so it never covers it.
+export default function DiamondHelpNudge({ productName, title, subtitle, side = 'right' }: { productName?: string; title?: string; subtitle?: string; side?: 'left' | 'right' }) {
   const askTitle = title || 'Got lost choosing your diamond?';
   const askSub = subtitle || 'Carat, colour, clarity — it’s a lot. We’re happy to guide you.';
   const [visible, setVisible] = useState(false);
@@ -45,6 +46,10 @@ export default function DiamondHelpNudge({ productName, title, subtitle }: { pro
         @keyframes dhOut { from { opacity: 1; transform: translateX(0) } to { opacity: 0; transform: translateX(24px) } }
         .dh-nudge { animation: dhIn .34s cubic-bezier(.22,1,.36,1) both; }
         .dh-nudge[data-closing="1"] { animation: dhOut .24s ease both; }
+        @keyframes dhInL { from { opacity: 0; transform: translateX(-24px) } to { opacity: 1; transform: translateX(0) } }
+        @keyframes dhOutL { from { opacity: 1; transform: translateX(0) } to { opacity: 0; transform: translateX(-24px) } }
+        .dh-nudge[data-side="left"] { animation-name: dhInL; }
+        .dh-nudge[data-side="left"][data-closing="1"] { animation-name: dhOutL; }
         .dh-btn { cursor: pointer; font-family: ${FONT_BODY}; transition: background-color .2s, border-color .2s, color .2s; }
         .dh-yes:hover { background: ${T.inkDeep} !important; }
         .dh-no:hover { border-color: ${T.ink} !important; color: ${T.ink} !important; }
@@ -55,10 +60,12 @@ export default function DiamondHelpNudge({ productName, title, subtitle }: { pro
       <div
         className="dh-nudge"
         data-closing={closing ? '1' : '0'}
+        data-side={side}
         role="dialog"
         aria-label="Need help choosing your diamond?"
         style={{
-          position: 'fixed', right: 'max(16px, env(safe-area-inset-right))', zIndex: 60,
+          position: 'fixed', zIndex: 60,
+          ...(side === 'left' ? { left: 'max(16px, env(safe-area-inset-left))' } : { right: 'max(16px, env(safe-area-inset-right))' }),
           bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))',
           width: 300, maxWidth: 'calc(100vw - 32px)',
           background: T.paper, border: `1px solid ${T.rule}`,
