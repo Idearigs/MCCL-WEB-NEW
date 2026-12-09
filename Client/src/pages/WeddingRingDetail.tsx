@@ -25,7 +25,12 @@ import DiamondHelpNudge from '../components/DiamondHelpNudge';
  */
 
 const money = (n: number | null | undefined) => (n == null ? '' : '£' + Math.round(n).toLocaleString('en-GB'));
-const RING_SIZES = ['H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V'];
+// Allied Gold's size list, F to Z+6½ in half sizes. Plain bands come in two gauges, and the size
+// decides which: up to Q½ the ladies' weights, from R the heavier gents' weights (Allied Gold's own
+// order page applies the same rule), so the price steps up at R.
+const RING_SIZES = ['F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'Z+1', 'Z+2', 'Z+3', 'Z+4', 'Z+5', 'Z+6'].flatMap(s => [s, `${s}½`]);
+const GENTS_FROM = RING_SIZES.indexOf('R');
+const bandOf = (sz: string) => (RING_SIZES.indexOf(sz) >= GENTS_FROM ? 'Gents' : 'Ladies');
 const WEIGHT_ORDER = ['Light', 'Medium', 'Heavy', 'Ultra Heavy'];
 const genderOf = (m: any) => (/gents/i.test(m?.family || m?.name || '') ? 'Gents' : 'Ladies');
 
@@ -195,7 +200,8 @@ const CSS = `
   .wr-link { position: relative; padding: 6px 0; background: transparent; border: 0; cursor: pointer; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: ${T.text}; }
   .wr-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: ${T.ruleStrong}; transition: background 0.25s ease; }
   .wr-link:hover::after { background: ${T.gold}; }
-  .wr-tabs, .wr-sizes, .wr-hint { display: none; }
+  .wr-tabs, .wr-hint { display: none; }
+  .wr-sizenote { margin: 12px 0 0; max-width: 30ch; font-size: 13px; line-height: 1.55; color: ${T.textMuted}; }
   .wr-fact { margin-top: 12px; max-width: 30ch; font-size: 14.5px; line-height: 1.6; color: ${T.text}; }
 
   /* the one button */
@@ -259,10 +265,9 @@ const CSS = `
     .wr-bar { min-width: 30px; padding: 6px 1px 6px; font-size: 12.5px; }
     .wr-scale { gap: 8px 4px; justify-content: space-between; max-width: 420px; margin-left: auto; margin-right: auto; }
     .wr-hint { display: block; margin: 14px 0 0; font-size: 13px; line-height: 1.55; color: ${T.textMuted}; }
-    .wr-select { display: none; }
-    .wr-sizes { display: block; }
-    .wr-size { display: block; margin-top: 0; }
-    .wr-size .wr-link { display: inline-block; margin-top: 10px; }
+    /* 54 sizes: the phone's own picker is easier than a wall of buttons */
+    .wr-size { display: flex; justify-content: center; margin-top: 8px; }
+    .wr-sizenote { margin-left: auto; margin-right: auto; }
     .wr-buy .wr-btn { display: none; }
     .wr-buy { padding-top: 26px; }
     .wr-note { margin-top: 0; }
@@ -291,7 +296,7 @@ const WeddingRingDetail = (): JSX.Element => {
   const [error, setError] = useState<string | null>(null);
 
   const [metal, setMetal] = useState('');
-  const [size, setSize] = useState('L');
+  const [chosenSize, setSize] = useState(''); // empty until the customer picks one
   const [imgWay, setImgWay] = useState('W');
   const [added, setAdded] = useState(false);
   const [fullStory, setFullStory] = useState(false);
@@ -363,7 +368,15 @@ const WeddingRingDetail = (): JSX.Element => {
       .then(d => { if (d.success) { setDesign(d.design); try { window.history.replaceState(null, '', `/wedding-rings/${encodeURIComponent(m.id)}`); } catch { /* ignore */ } } })
       .catch(() => {});
   };
-  const pickGender = (g: string) => go(find(g, curProfile, curWidth, curWeight) || members.find(m => genderOf(m) === g));
+  // The same band in the other gauge: weight class 12 (ladies' light) pairs with 22 (gents' light).
+  const twinWeight = (g: string) => (curWeight ? String(parseInt(curWeight, 10) + (g === 'Gents' ? 10 : -10)) : '');
+  const pickGender = (g: string) => go(find(g, curProfile, curWidth, twinWeight(g)) || members.find(m => genderOf(m) === g && facet(m, 'profile') === curProfile && facet(m, 'width') === curWidth) || members.find(m => genderOf(m) === g));
+  // Until a size is picked, show the usual size for the band of the ring that was opened.
+  const size = chosenSize || (isClassic && curGender === 'Gents' ? 'T' : 'L');
+  const pickSize = (s: string) => {
+    setSize(s);
+    if (isClassic && bandOf(s) !== curGender && genders.includes(bandOf(s))) pickGender(bandOf(s));
+  };
   const pickProfile = (p: string) => go(find(curGender, p, curWidth, curWeight) || members.find(m => facet(m, 'profile') === p && genderOf(m) === curGender));
   const pickWidth = (w: string) => go(find(curGender, curProfile, w, curWeight) || members.find(m => facet(m, 'width') === w && genderOf(m) === curGender && facet(m, 'profile') === curProfile));
   const pickWeight = (wt: string) => go(find(curGender, curProfile, curWidth, wt));
@@ -464,7 +477,7 @@ const WeddingRingDetail = (): JSX.Element => {
   const words = (key: string, label: string, items: { id: string | number; text: string; on: boolean; pick: () => void }[]) => (
     <div className="wr-words" role="radiogroup" aria-label={label}>{items.map(it => <button key={it.id} type="button" role="radio" aria-checked={it.on} data-radio={key} className="wr-word" onClick={it.pick}>{it.text}</button>)}</div>
   );
-  if (isClassic && genders.length > 1) groups.push({ key: 'for', name: 'For', node: <>{lab('For', curGender)}{words('for', 'For', genders.map(g => ({ id: g, text: g, on: curGender === g, pick: () => pickGender(g) })))}</> });
+  // No ladies/gents choice: the finger size picks the gauge, as it does at Allied Gold.
   if (isClassic && profiles.length > 1) groups.push({ key: 'profile', name: 'Profile', node: <>{lab('Profile', plabel(curProfile))}{words('profile', 'Profile', profiles.map(p => ({ id: p, text: plabel(p), on: curProfile === p, pick: () => pickProfile(p) })))}</> });
   if (isSet && settings.length > 1) groups.push({ key: 'setting', name: 'Setting', node: <>{lab('Setting', setName(design.family))}{words('setting', 'Setting', settings.map(f => ({ id: f, text: setName(f), on: design.family === f, pick: () => pickSetting(f) })))}</> });
   if (fams.length > 0) groups.push({ key: 'metal', name: 'Metal', node: (
@@ -498,10 +511,10 @@ const WeddingRingDetail = (): JSX.Element => {
   if (!onRequest) groups.push({ key: 'size', name: 'Size', node: (
     <>{lab('Finger size', `UK ${size}`)}
       <div className="wr-size">
-        <select className="wr-select" aria-label="Finger size" value={size} onChange={e => setSize(e.target.value)}>{RING_SIZES.map(sz => <option key={sz} value={sz}>UK {sz}</option>)}</select>
-        <div className="wr-sizes">{words('size', 'Finger size', RING_SIZES.map(sz => ({ id: sz, text: sz, on: size === sz, pick: () => setSize(sz) })))}</div>
+        <select className="wr-select" aria-label="Finger size" value={size} onChange={e => pickSize(e.target.value)}>{RING_SIZES.map(sz => <option key={sz} value={sz}>UK {sz}</option>)}</select>
         <Link to="/ring-size-guide" className="wr-link">Size guide</Link>
       </div>
+      {isClassic && genders.length > 1 && <p className="wr-sizenote">From size R the band is made heavier, so the price steps up.</p>}
     </>) });
   const openTab = groups.some(g => g.key === tab) ? tab : (groups.find(g => g.key === 'metal') || groups[0])?.key;
 

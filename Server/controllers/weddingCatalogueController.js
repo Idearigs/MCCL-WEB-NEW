@@ -6,7 +6,8 @@ const pool = require('../config/pool');
  * A designs + option-axes + price-lookup model, served read-only to the configurator.
  * Images key on (design, colourway); colourway derives from the metal code suffix
  * (…Y → yellow, …R → red, else white — PD/PT are white). Prices are indicative,
- * account-specific trade prices captured 24 Aug 2026 — presented "confirmed at order".
+ * Allied Gold retail prices (captured 24 Aug 2026, refreshed
+ * 9 Dec 2026 via PUT /admin/wedding-rings/catalogue-prices) — presented "confirmed at order".
  *
  * Two price shapes:
  *   • composed (Diamond Cut / Two Colour): wedding_pattern_prices, keyed
