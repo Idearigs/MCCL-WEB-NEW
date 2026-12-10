@@ -1032,7 +1032,7 @@ export const INFO_PAGES: Record<string, InfoPage> = {
       {
         "heading": "Secure Delivery",
         "paras": [
-          "All eligible UK orders are dispatched using Royal Mail Special Delivery . This fully tracked and insured service is designed to ensure your jewellery arrives safely and securely. A signature will normally be required upon delivery."
+          "All eligible UK orders are dispatched using Royal Mail Special Delivery. This fully tracked and insured service is designed to ensure your jewellery arrives safely and securely. A signature will normally be required upon delivery."
         ],
         "bullets": []
       },
@@ -1329,7 +1329,9 @@ export const INFO_PAGES: Record<string, InfoPage> = {
       {
         "heading": "Contact Details",
         "paras": [
-          "Telephone: 0115 925 7552Mobile: 07859 888649Email: has@mccullochjewellers.co.uk"
+          "Telephone: 0115 925 7552",
+          "Mobile: 07859 888649",
+          "Email: has@mccullochjewellers.co.uk"
         ],
         "bullets": []
       },

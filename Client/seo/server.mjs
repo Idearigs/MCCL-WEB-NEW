@@ -121,6 +121,8 @@ function clip(s, n = 158) {
 }
 const abs = (u) => (!u ? '' : /^https?:\/\//i.test(u) ? u : `${MEDIA}${u.startsWith('/') ? '' : '/'}${u}`);
 const titleCase = (s) => String(s).toLowerCase().replace(/(^|[\s(/-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+// Watch names from the supplier: UK spelling and no trailing full stop ("…SILVER GRAY STEEL STRAP, WOMEN.").
+const watchName = (s) => titleCase(String(s).replace(/\bmulticolor\b/gi, 'Multicolour').replace(/\bgray\b/gi, 'Grey').replace(/[\s.,]+$/, ''));
 const num = (v) => { const n = Number(String(v ?? '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) && n > 0 ? n : null; };
 
 // ── API with a small TTL cache ──────────────────────────────────────────────
@@ -182,6 +184,8 @@ const MOVED_PAGES = {
   '/products': '/jewellery',
   // Every necklace is a pendant, so the two listings were the same page.
   '/necklaces': '/pendants',
+  // The portfolio lives on the bespoke page (App.tsx <Navigate>); bots got a 404 here.
+  '/portfolio': '/bespoke-design',
   '/festina-watches': '/festina', '/briston-watches': '/briston', '/roamer-watches': '/roamer',
   '/collections/festina-classic-collection': '/festina',
   '/collections/briston-heritage-collection': '/briston',
@@ -352,7 +356,7 @@ async function resolve(pathname) {
     const w = r?.data?.watch || r?.data;
     if (!w?.name) return page({ title: BRAND, desc: DEFAULT_DESC });
     const canonical = `/watches/${w.slug || rawId}`;
-    const name = titleCase(w.name);
+    const name = watchName(w.name);
     const imgs = (w.images || []).map((m) => abs(m.image_url || m.url)).filter(Boolean);
     const price = num(w.sale_price) || num(w.base_price) || num(w.price);
     const brand = w.brand?.name;
@@ -405,6 +409,8 @@ async function resolve(pathname) {
     if (r === 'missing') return notFound();
     const d = r?.design;
     if (!d?.name) return page({ title: BRAND, desc: DEFAULT_DESC });
+    // Cluster rings left the wedding range (they're engagement-style); their old pages go to the list.
+    if (d.category === 'Cluster') return { status: 301, redirect: '/wedding-rings' };
     const canonical = `/wedding-rings/${encodeURIComponent(d.id)}`;
     const name = /ring/i.test(d.name) ? d.name : `${d.name} Wedding Ring`;
     const hero = d.hero && (d.hero.Y || d.hero.W || d.hero.R || Object.values(d.hero)[0]);
@@ -540,7 +546,7 @@ const NAV = [['Engagement', '/engagement-rings'], ['Wedding', '/wedding-rings'],
   ['Bespoke', '/bespoke-design'], ['Our story', '/our-story'], ['Services', '/services'], ['Journal', '/blog/']];
 const FOOT = [
   ['Shop', [['Engagement rings', '/engagement-rings'], ['Wedding bands', '/wedding-rings'], ['Fine jewellery', '/jewellery'], ['Earrings', '/earrings'], ['Pendants', '/pendants'], ['Bracelets', '/bracelets'], ['Watches', '/watches'], ['All rings', '/rings']]],
-  ['Services', [['Bespoke design', '/bespoke-design'], ['Portfolio', '/portfolio'], ['Services & aftercare', '/services'], ['Repairs & aftercare', '/repairs'], ['Book an appointment', '/book-appointment'], ['Visit us', '/visit-us'], ['Contact', '/contact']]],
+  ['Services', [['Bespoke design', '/bespoke-design'], ['Services & aftercare', '/services'], ['Repairs & aftercare', '/repairs'], ['Book an appointment', '/book-appointment'], ['Visit us', '/visit-us'], ['Contact', '/contact']]],
   ['Help', [['Delivery', '/delivery'], ['Returns & refunds', '/returns'], ['Warranty', '/warranty'], ['FAQs', '/faqs'], ['Customer service', '/customer-service']]],
   ['Guides', [['Ring size guide', '/ring-size-guide'], ['Diamond guide', '/diamond-guide'], ['Gemstone guide', '/gemstone-guide'], ['Birthstone guide', '/birthstone-guide'], ['Hallmark guide', '/hallmark-guide'], ['Jewellery care', '/jewellery-care']]],
   ['Company', [['Our story', '/our-story'], ['Sustainability', '/sustainability'], ['Certificates', '/certificate-of-authenticity'], ['Guarantees', '/trust-guarantees'], ['Journal', '/blog/'], ['Instagram', 'https://www.instagram.com/andrewmccullochjewellers/'], ['Facebook', 'https://www.facebook.com/andrewmccullochjewellers/']]],
@@ -603,7 +609,7 @@ async function allWatches() {
   const r = await api('/watches?limit=2000', 60 * 60_000);
   return r?.data?.watches || [];
 }
-const watchCard = (w) => ({ href: `/watches/${w.slug}`, name: titleCase(w.name), price: money(w.sale_price || w.base_price), img: abs(w.image?.url || w.image?.image_url || w.image) });
+const watchCard = (w) => ({ href: `/watches/${w.slug}`, name: watchName(w.name), price: money(w.sale_price || w.base_price), img: abs(w.image?.url || w.image?.image_url || w.image) });
 
 const LISTING = {
   '/engagement-rings': ['engagement-rings'], '/rings': ['rings', 'engagement-rings'], '/earrings': ['earrings'],
@@ -723,10 +729,18 @@ async function bodyFor(pathname, head) {
     const r = await api(`/watches/${id}`);
     const w = r?.data?.watch || r?.data;
     if (!w?.name) return '';
-    const name = titleCase(w.name);
+    const name = watchName(w.name);
     const imgs = (w.images || []).map((m) => abs(m.image_url || m.url)).filter(Boolean).slice(0, 4);
     const spec = w.specifications && typeof w.specifications === 'object' ? (Array.isArray(w.specifications) ? w.specifications[0] : w.specifications) : null;
-    const specRows = spec ? Object.entries(spec).filter(([k, v]) => v && typeof v !== 'object' && !/(^id$|_id$|_at$|createdAt|updatedAt)/.test(k)).slice(0, 20) : [];
+    // Same rules as the watch page: no impossible case sizes, and no Festina "Chronograph" tag unless
+    // the watch's own name or description says chrono (the supplier feed tags most of them).
+    const saysChrono = /chrono/i.test(`${w.name || ''} ${w.description || ''}`);
+    const believable = ([k, v]) => {
+      if (k === 'case_diameter') { const mm = parseFloat(v); return mm >= 18 && mm <= 55; }
+      if (/^(complications|functions|features)$/.test(k) && /festina/i.test(w.brand?.name || '') && !saysChrono) return !/chrono/i.test(String(v));
+      return true;
+    };
+    const specRows = spec ? Object.entries(spec).filter(([k, v]) => v && typeof v !== 'object' && !/(^id$|_id$|_at$|createdAt|updatedAt)/.test(k)).filter(believable).slice(0, 20) : [];
     const brandPath = w.brand?.name && STATIC[`/${w.brand.name.toLowerCase()}`] ? `/${w.brand.name.toLowerCase()}` : null;
     return `${crumbBar([['Home', '/'], ['Watches', '/watches'], ...(brandPath ? [[w.brand.name, brandPath]] : []), [name, key]])}${h1(name)}`
       + (num(w.sale_price || w.base_price) ? `<p class="ssr-price">${money(w.sale_price || w.base_price)}</p>` : '')
@@ -766,8 +780,8 @@ const NOT_FOUND_BODY = `<h1>Page not found</h1><p>Sorry, we couldn't find that p
 const GONE = 'GONE';
 const LOCALE = /^\/(en|es|tr|fr|de|it|nl|[a-z]{2}-[a-z]{2})(?=\/|$)/;
 const LEGACY_PAGES = {
-  'bespoke-jewellery': '/bespoke-design', 'bespoke': '/bespoke-design', 'our-porfolio': '/portfolio', 'our-portfolio': '/portfolio',
-  'photos-gallery': '/portfolio', 'portfolio': '/portfolio',
+  'bespoke-jewellery': '/bespoke-design', 'bespoke': '/bespoke-design', 'our-porfolio': '/bespoke-design', 'our-portfolio': '/bespoke-design',
+  'photos-gallery': '/bespoke-design', 'portfolio': '/bespoke-design',
   'jewellery-repairs': '/repairs', 'jewellery-repair-quotes-bespoke-jewellery': '/repairs', 'clocks-repairs': '/repairs',
   'watch-repairs': '/repairs', 'repairs-and-services': '/repairs', 'services': '/repairs',
   'contact-us': '/contact', 'contact': '/contact', 'customer-help': '/contact', 'get-in-touch': '/contact',
@@ -882,6 +896,7 @@ const server = http.createServer(async (req, res) => {
       return send(302, 'text/plain', 'Found', { Location: categoryFor(oldProduct[1]), 'Cache-Control': 'no-store' });
     }
     const head = alias === null ? { status: 404 } : await resolve(url.pathname);
+    if (head.redirect) return redirect(head.redirect);
     if (head.status === 404) {
       const to = await legacyTarget(url.pathname);
       if (to === GONE) return send(410, 'text/html; charset=utf-8', renderHead({ status: 410, title: 'Page removed', desc: DEFAULT_DESC, image: DEFAULT_IMAGE, robots: 'noindex', ld: [] }, NOT_FOUND_BODY));

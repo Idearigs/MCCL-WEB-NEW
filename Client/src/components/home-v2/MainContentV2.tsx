@@ -47,7 +47,9 @@ const cleanWatchName = (name?: string, brand?: string, ref?: string): string => 
   n = n
     .replace(/\b[A-Z]{1,3}[- ]?\d{3,}[/\dA-Za-z.]*\b/g, " ")
     .replace(/\bwatch(es)?\b/gi, " ")
-    .replace(/[·,\-\s]+$/g, "")
+    .replace(/[·,.\-\s]+$/g, "") // trailing commas, dashes and full stops ("…STRAP, WOMEN.")
+    .replace(/\bmulticolor\b/gi, m => (m === m.toUpperCase() ? "MULTICOLOUR" : "Multicolour")) // supplier writes US English
+    .replace(/\bgray\b/gi, m => (m === m.toUpperCase() ? "GREY" : "Grey"))
     .replace(/\s{2,}/g, " ")
     .trim();
   n = n.toLowerCase().replace(/(^|\s)(\w)/g, (_, p, c) => p + c.toUpperCase());

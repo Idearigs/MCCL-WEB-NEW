@@ -391,7 +391,7 @@ const WeddingRingDetail = (): JSX.Element => {
   // ── classic bands: gender, profile, width, weight ──
   const curGender = design ? (/gents/i.test(design.family || '') ? 'Gents' : 'Ladies') : 'Ladies';
   const curProfile = facet(me, 'profile');
-  const curWidth = design ? String(design.widthMm) : facet(me, 'width');
+  const curWidth = design ? (design.widthMm != null ? String(design.widthMm) : '') : facet(me, 'width');
   const curWeight = facet(me, 'weight');
 
   const genders = useMemo(() => [...new Set(members.map(genderOf))], [members]);
@@ -490,7 +490,7 @@ const WeddingRingDetail = (): JSX.Element => {
     // Wedding designs live in the Allied Gold catalogue, not the products table. Keep the exact
     // design id, collection and every chosen value in the options so the order records the
     // precise catalogue reference for fulfilment.
-    const opts: Record<string, string> = { weddingDesignId: String(design.id), collection: design.collection || design.name, metal: metalName, width: `${curWidth}mm` };
+    const opts: Record<string, string> = { weddingDesignId: String(design.id), collection: design.collection || design.name, metal: metalName, ...(curWidth ? { width: `${curWidth}mm` } : {}) };
     if (isClassic) { opts.weight = wlabel(curWeight); opts.profile = plabel(curProfile); }
     if (isSet) { if (curRow.carat) opts.diamondWeight = `${curRow.carat}ct`; if (diamonds) opts.diamonds = diamonds; if (design.settingCoverage) opts.coverage = design.settingCoverage; }
     if (curRow.sku) opts.sku = curRow.sku;
@@ -507,6 +507,8 @@ const WeddingRingDetail = (): JSX.Element => {
   if (loading) return (<div className="wr"><style>{CSS}</style><NavigationV2 solid /><div className="wr-state"><div className="wr-eyebrow">Loading</div></div></div>);
   // A design that's been withdrawn (or never existed) goes back to the collection.
   if (error === 'Design not found') return <Navigate to="/wedding-rings" replace />;
+  // Cluster rings left the wedding range (engagement-style pieces); old links go to the list.
+  if (design?.category === 'Cluster') return <Navigate to="/wedding-rings" replace />;
   if (error || !design) return (
     <div className="wr"><style>{CSS}</style><NavigationV2 solid />
       <div className="wr-state">
@@ -520,7 +522,7 @@ const WeddingRingDetail = (): JSX.Element => {
   const title = onRequest ? design.name : (design.collection || design.name);
   const kind = onRequest ? design.collection : isSet ? setName(design.family) : plabel(curProfile) || design.profile;
   const saved = isFavorite(String(design.id));
-  const summary = onRequest ? `${design.collection || 'Wedding ring'} pattern` : [metalName, `${curWidth}mm`, isClassic ? wlabel(curWeight) : curRow?.carat ? `${curRow.carat}ct` : '', onRequest ? '' : `Size ${size}`].filter(Boolean).join(' · ');
+  const summary = onRequest ? `${design.collection || 'Wedding ring'} pattern` : [metalName, curWidth ? `${curWidth}mm` : '', isClassic && curWeight ? wlabel(curWeight) : curRow?.carat ? `${curRow.carat}ct` : '', onRequest ? '' : `Size ${size}`].filter(Boolean).join(' · ');
   const story = fillText(design.descriptionTemplate || design.shortDescription || design.description, metalName, curRow?.hallmark).split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
   // The catalogue lists every grade it offers; show only the grade of the ring being bought.
   const soldGrade = (() => { const [c, cl] = String(curRow?.quality || '').split('-'); return c && cl ? `${c} colour, ${cl} clarity` : ''; })();

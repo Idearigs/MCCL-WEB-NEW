@@ -420,7 +420,7 @@ const WeddingListingV2 = (): JSX.Element => {
                           <span className="erv2-add">Choose options</span>
                         </div>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginTop: 14, fontSize: 14.5, color: T.text }}>
-                          <span>{d.name}</span>{d.priceFrom != null && <span style={{ color: T.textMuted, whiteSpace: "nowrap" }}>From {money(d.priceFrom)}</span>}
+                          <span>{d.name}</span><span style={{ color: T.textMuted, whiteSpace: "nowrap" }}>{d.priceFrom != null ? <>From {money(d.priceFrom)}</> : "Price on request"}</span>
                         </div>
                         <div className="wd-sub" style={{ marginTop: 4, fontSize: 13, color: T.textMuted }}>{d.category}{d._widths > 1 ? ` · ${d._widths} widths` : ""}</div>
                       </Link>

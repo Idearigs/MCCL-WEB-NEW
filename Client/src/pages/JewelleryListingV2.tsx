@@ -38,7 +38,9 @@ interface CatDef {
   band: { headline: string; body: string; guide: { k: string; title: string; meta: string; note: string }[] };
 }
 
-const METALS = ["Platinum", "18ct White Gold", "18ct Yellow Gold", "18ct Rose Gold"];
+// Filter by gold colour, not carat: ready-to-ship pieces come in 9ct, 14ct and 18ct, so an
+// "18ct Yellow Gold" option wrongly caught every yellow gold piece.
+const METALS = ["Yellow gold", "White gold", "Rose gold", "Platinum"];
 const STONES = ["Diamond", "Sapphire", "Emerald", "None"];
 // "Natural diamond" matches any diamond; a lab-grown match then takes it out (see rows below).
 const STONE_ALIASES: Record<string, string[]> = { "Natural diamond": ["diamond"], "Lab-grown diamond": ["lab diamond", "lab-grown", "lab grown"] };
@@ -145,10 +147,6 @@ const infer = (name: string, options: string[], aliases: Record<string, string[]
     return keys.some(k => k && t.includes(k.toLowerCase()));
   });
 };
-const METAL_ALIASES: Record<string, string[]> = {
-  "Platinum": ["platinum", "plat "], "18ct White Gold": ["white gold", "18ct w", "18k white"],
-  "18ct Yellow Gold": ["yellow gold", "18ct y", "18k yellow"], "18ct Rose Gold": ["rose gold", "18ct r", "18k rose"],
-};
 
 interface Product {
   id: string; name: string; slug: string; price: string; base_price: number; sale_price?: number;
@@ -245,7 +243,7 @@ const JewelleryListingV2 = ({ category }: { category: string }): JSX.Element => 
       p,
       availability: [p.is_live_stock ? AVAIL_LIVE : AVAIL_ORDER],
       style: infer(name, cat.styles),
-      metal: cat.metals ? metalColours(p) : infer(name, METALS, METAL_ALIASES),
+      metal: metalColours(p),
       stone: (() => {
         let s = infer(name, (cat.stones || STONES).filter(x => x !== "None"), STONE_ALIASES);
         if (s.includes("Lab-grown diamond")) s = s.filter(x => x !== "Natural diamond");

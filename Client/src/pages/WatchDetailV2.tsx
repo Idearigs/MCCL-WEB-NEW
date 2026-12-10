@@ -269,8 +269,21 @@ const WatchDetailV2 = (): JSX.Element => {
   const selStrap = straps.find((s) => s.id === strapId) || null;
   const total = basePrice + (selStrap?.price_gbp ? Number(selStrap.price_gbp) : 0);
 
+  // The supplier feed has impossible case sizes (5mm, 10mm, 85mm…) on some Festina watches, and
+  // tags most Festina watches "Chronograph". Show a size only when it's believable, and a
+  // chronograph only when the watch's own name or description says so.
+  const diaMm = parseFloat(sp.case_diameter);
+  const diaText = !isNaN(diaMm) && diaMm >= 18 && diaMm <= 55 ? `${Math.round(diaMm)}mm` : "";
+  const isFestina = /festina/i.test(watch?.brand?.name || "");
+  const saysChrono = /chrono/i.test(`${watch?.name || ""} ${watch?.description || ""}`);
+  const functionsText = (() => {
+    const raw = cap(clean(sp.complications)) || cap(clean(sp.functions)) || "";
+    if (!isFestina || saysChrono) return raw;
+    return raw.split(/\s*,\s*/).filter(f => !/chrono/i.test(f)).join(", ");
+  })();
+
   const specRows = useMemo(() => {
-    const dia = sp.case_diameter && `${Math.round(parseFloat(sp.case_diameter))}mm`;
+    const dia = diaText;
     const rows: [string, string | undefined | null][] = [
       ["Reference", watch?.model_number || watch?.sku],
       ["Movement", cap(clean(sp.movement)) || cap(clean(sp.movement_type))],
@@ -282,7 +295,7 @@ const WatchDetailV2 = (): JSX.Element => {
       ["Dial", cap(clean(sp.dial_color)) || cap(clean(sp.dial))],
       ["Strap", [cap(clean(sp.strap_material)), cap(clean(sp.strap_color))].filter(Boolean).join(", ") || undefined],
       ["Lug width", sp.lug_width && `${sp.lug_width}mm`],
-      ["Functions", cap(clean(sp.complications)) || cap(clean(sp.functions))],
+      ["Functions", functionsText],
       ["Power reserve", clean(sp.power_reserve)],
       ["Gender", cap(watch?.gender)],
       ["Warranty", watch?.warranty_years ? `${watch.warranty_years} year${watch.warranty_years > 1 ? "s" : ""}, manufacturer` : undefined],
@@ -295,7 +308,7 @@ const WatchDetailV2 = (): JSX.Element => {
   // the movement falls back to what the name and description say).
   const facts = useMemo(() => {
     if (!watch) return [] as [string, string][];
-    const dia = sp.case_diameter && !isNaN(parseFloat(sp.case_diameter)) ? `${Math.round(parseFloat(sp.case_diameter))}mm` : "";
+    const dia = diaText;
     const move = cap(clean(sp.movement_type)) || inferMovement(`${watch.name || ""} ${watch.description || ""}`, sp.movement);
     const warranty = watch.warranty_years ? `${watch.warranty_years} year${watch.warranty_years > 1 ? "s" : ""}` : "";
     return ([["Movement", move], ["Case", dia], ["Water resistance", clean(sp.water_resistance) || ""], ["Warranty", warranty]] as [string, string][]).filter(([, v]) => v);
@@ -373,7 +386,7 @@ const WatchDetailV2 = (): JSX.Element => {
               </div>
             ))}
           </div>
-          {caseMm && viewIdx === 0 && <div className="wp-measure" data-measure aria-hidden="true"><i />{caseMm} mm<i /></div>}
+          {caseMm > 0 && viewIdx === 0 && <div className="wp-measure" data-measure aria-hidden="true"><i />{caseMm} mm<i /></div>}
           {views.length > 0 && (
             <div className="wp-index">
               <div role="tablist" aria-label="Views">

@@ -143,18 +143,41 @@ const RingsV2 = (): JSX.Element => {
       .finally(() => setLoading(false));
   }, []);
 
+  // Ready-to-ship rings carry no admin tags, so without this they never matched a Style, Stone or
+  // Metal filter. Their names follow one pattern ("Sapphire Halo Ring in 18ct Yellow Gold"), so the
+  // facets are read from the name; the option names match /filters/* exactly.
+  const fromName = (name: string) => {
+    const t = name.toLowerCase();
+    const hit = (pairs: [RegExp, string][]) => pairs.filter(([re]) => re.test(t)).map(([, v]) => v);
+    const metals = hit([[/yellow gold/, "Yellow Gold"], [/white gold/, "White Gold"], [/(rose|red) gold/, "Rose Gold"], [/platinum/, "Platinum"], [/silver/, "Silver"]]);
+    const gems = hit([[/yellow diamond/, "Yellow Diamond"], [/black diamond/, "Black Diamond"], [/lab[- ](grown )?diamond/, "Lab Grown Diamond"],
+      [/sapphire/, "Sapphire"], [/ruby/, "Ruby"], [/emerald(?! cut)/, "Emerald"], [/aquamarine/, "Aquamarine"], [/tanzanite/, "Tanzanite"], [/amethyst/, "Amethyst"],
+      [/topaz/, "Topaz"], [/morganite/, "Morganite"], [/peridot/, "Peridot"], [/tourmaline/, "Tourmaline"], [/zircon/, "Zircon"], [/spinel/, "Spinel"]]);
+    if (/diamond/.test(t.replace(/(yellow|black|lab[- ](grown )?) ?diamond/g, "")) && !gems.some(g => /Diamond/.test(g))) gems.push("Natural Diamond");
+    const styles = hit([[/solitaire/, "Solitaire"], [/shoulder/, "Shoulder Set"], [/hidden halo/, "Hidden Halo"], [/(?<!hidden )halo/, "Halo"],
+      [/trilogy|three[- ]stone/, "Trilogy"], [/bezel|rub[- ]over/, "Bezel"], [/vintage/, "Vintage"], [/cluster/, "Cluster"], [/five[- ]stone|5[- ]stone/, "5 Stones"],
+      [/contemporary|modern/, "Modern/Contemporary"], [/cross ?over/, "Cross Over"]]);
+    return { metals, gems, styles };
+  };
+
   // Normalise each product's facet fields once
-  const rows = useMemo(() => products.map(p => ({
-    p,
-    availability: p.is_live_stock ? LIVE : ORDER,
-    category: p.category?.name || "",
-    styles: (p.ringTypes || []).map(r => r.name),
-    gems: (p.gemstones || []).map(g => g.name),
-    metals: (p.available_metals || []).map(m => m.name).concat(p.primary_metal?.name ? [p.primary_metal.name] : []),
-    collection: p.collection?.name || "",
-    price: p.sale_price || p.base_price || 0,
-    hasImage: !!(p.image?.url || p.images?.[0]?.url),
-  })), [products]);
+  const rows = useMemo(() => products.map(p => {
+    const named = fromName(p.name || "");
+    const styles = (p.ringTypes || []).map(r => r.name);
+    const gems = (p.gemstones || []).map(g => g.name);
+    const metals = (p.available_metals || []).map(m => m.name).concat(p.primary_metal?.name ? [p.primary_metal.name] : []);
+    return {
+      p,
+      availability: p.is_live_stock ? LIVE : ORDER,
+      category: p.category?.name || "",
+      styles: styles.length ? styles : named.styles,
+      gems: gems.length ? gems : named.gems,
+      metals: metals.length ? metals : named.metals,
+      collection: p.collection?.name || "",
+      price: p.sale_price || p.base_price || 0,
+      hasImage: !!(p.image?.url || p.images?.[0]?.url),
+    };
+  }), [products]);
 
   // Every option ticked = no restriction (so rings without a value for that group stay in).
   const off = (k: GroupKey) => !sel[k].length || (opts[k].length > 0 && opts[k].every(o => sel[k].includes(o)));
