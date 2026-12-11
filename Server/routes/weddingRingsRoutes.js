@@ -15,5 +15,7 @@ router.patch('/variants/:variantId',       ctrl.updateVariant);
 router.patch('/:id/toggle-status',         ctrl.toggleDesignStatus);
 // Allied Gold catalogue (wedding_variations): bulk price refresh by SKU
 router.put('/catalogue-prices',            catalogue.updateCataloguePrices);
+// Catalogue design text: names, collection labels, PDP copy
+router.put('/catalogue-designs',           catalogue.updateCatalogueDesigns);
 
 module.exports = router;

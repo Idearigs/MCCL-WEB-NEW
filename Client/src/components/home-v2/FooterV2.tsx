@@ -14,7 +14,7 @@ const columns: { title: string; links: { label: string; to: string; external?: b
     title: "Shop",
     links: [
       { label: "Engagement rings", to: "/engagement-rings" },
-      { label: "Wedding bands", to: "/wedding" },
+      { label: "Wedding rings", to: "/wedding" },
       { label: "Fine jewellery", to: "/jewellery" },
       { label: "Watches", to: "/watches" },
       { label: "All rings", to: "/rings" },

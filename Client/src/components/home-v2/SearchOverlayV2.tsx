@@ -16,7 +16,7 @@ import { T, FONT_DISPLAY, FONT_BODY } from "./tokens";
 
 const M2 = T.textMuted; // was #8A8377 (3.5:1): secondary text uses the palette muted
 const A9 = T.textMuted; // was #A9A196 (2.4:1)
-const GROUP_ORDER = ["Engagement rings", "Wedding bands", "Jewellery", "Watches"];
+const GROUP_ORDER = ["Engagement rings", "Wedding rings", "Jewellery", "Watches"];
 const POPULAR = ["Solitaire", "Hidden halo", "Platinum", "Emerald cut", "Eternity", "Pear cut"];
 const RECENT_KEY = "mcculloch_recent_searches";
 
@@ -109,7 +109,7 @@ interface Entry {
 const groupOf = (p: any): string => {
   const c = String(p?.category?.slug || p?.category?.name || p?.category || "").toLowerCase();
   if (c.includes("engagement")) return "Engagement rings";
-  if (c.includes("wedding")) return "Wedding bands";
+  if (c.includes("wedding")) return "Wedding rings";
   if (c.includes("watch")) return "Watches";
   return "Jewellery";
 };
@@ -119,7 +119,7 @@ const groupOf = (p: any): string => {
 const routeForGroup = (group: string, slug: string): string => {
   if (!slug) return "#";
   if (group === "Engagement rings") return `/engagement-rings/${slug}`;
-  if (group === "Wedding bands") return `/wedding-rings/${slug}`;
+  if (group === "Wedding rings") return `/wedding-rings/${slug}`;
   if (group === "Watches") return `/watches/${slug}`;
   return `/jewellery/${slug}`;
 };
@@ -298,7 +298,8 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
   useEffect(() => {
     if (!isOpen || extraCounts.wedding || extraCounts.watches) return;
     Promise.all([
-      fetch(`${API_BASE_URL}/wedding/designs`).then((r) => r.json()).then((d) => Number(d?.total) || 0).catch(() => 0),
+      // Count wedding designs the way the wedding page shows them: one per collection.
+      fetch(`${API_BASE_URL}/wedding/designs`).then((r) => r.json()).then((d) => new Set((d?.designs || []).filter((x: any) => x.category !== "Cluster").map((x: any) => x.collection || x.name)).size).catch(() => 0),
       fetch(`${API_BASE_URL}/watches?limit=1`).then((r) => r.json()).then((d) => Number(d?.data?.pagination?.total_items) || 0).catch(() => 0),
     ]).then(([wedding, watches]) => setExtraCounts({ wedding, watches }));
   }, [isOpen]); // eslint-disable-line
@@ -307,11 +308,11 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
   const browse = useMemo(() => {
     return GROUP_ORDER.map((label) => {
       const items = catalogue.filter((e) => e.group === label);
-      const noun = label === "Wedding bands" ? "designs" : label === "Watches" ? "watches" : label === "Engagement rings" ? "rings" : "pieces";
-      const short = label === "Engagement rings" ? "Engagement" : label === "Wedding bands" ? "Wedding" : label;
-      const n = label === "Wedding bands" ? extraCounts.wedding : label === "Watches" ? extraCounts.watches : items.length;
-      const image = label === "Wedding bands" ? "/images/Wedding.jpg" : label === "Watches" ? "/images/sample-watch.avif" : items.find((i) => i.image)?.image;
-      return { label: short, count: n ? `${n.toLocaleString("en-GB")} ${noun}` : "", image, to: label === "Engagement rings" ? "/engagement-rings" : label === "Wedding bands" ? "/wedding" : label === "Watches" ? "/watches" : "/jewellery" };
+      const noun = label === "Wedding rings" ? "designs" : label === "Watches" ? "watches" : label === "Engagement rings" ? "rings" : "pieces";
+      const short = label === "Engagement rings" ? "Engagement" : label === "Wedding rings" ? "Wedding" : label;
+      const n = label === "Wedding rings" ? extraCounts.wedding : label === "Watches" ? extraCounts.watches : items.length;
+      const image = label === "Wedding rings" ? "/images/Wedding.jpg" : label === "Watches" ? "/images/sample-watch.avif" : items.find((i) => i.image)?.image;
+      return { label: short, count: n ? `${n.toLocaleString("en-GB")} ${noun}` : "", image, to: label === "Engagement rings" ? "/engagement-rings" : label === "Wedding rings" ? "/wedding" : label === "Watches" ? "/watches" : "/jewellery" };
     });
   }, [catalogue, extraCounts]);
 

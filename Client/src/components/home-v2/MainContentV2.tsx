@@ -50,6 +50,8 @@ const cleanWatchName = (name?: string, brand?: string, ref?: string): string => 
     .replace(/[·,.\-\s]+$/g, "") // trailing commas, dashes and full stops ("…STRAP, WOMEN.")
     .replace(/\bmulticolor\b/gi, m => (m === m.toUpperCase() ? "MULTICOLOUR" : "Multicolour")) // supplier writes US English
     .replace(/\bgray\b/gi, m => (m === m.toUpperCase() ? "GREY" : "Grey"))
+    .replace(/\b(?:for\s+)?wom[ae]n\b(?!')/gi, m => (/[a-z]/.test(m) ? "Women's" : "WOMEN'S")) // "WOMAN", ", FOR WOMEN" → Women's
+    .replace(/\b(?:for\s+)?men\b(?!')/gi, m => (/[a-z]/.test(m) ? "Men's" : "MEN'S"))
     .replace(/\s{2,}/g, " ")
     .trim();
   n = n.toLowerCase().replace(/(^|\s)(\w)/g, (_, p, c) => p + c.toUpperCase());
@@ -586,7 +588,7 @@ const MainContentV2 = (): JSX.Element => {
               <Link to="/contact" className="v2-btn-ink v2-fullcta" style={{ padding: "15px 28px", background: T.ink, color: T.cream, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase" }}>Book an appointment</Link>
               <a href="https://www.google.com/maps/dir/?api=1&destination=7+The+Square+Beeston+Nottingham+NG9+2JG" target="_blank" rel="noopener noreferrer" className="v2-textlink" style={{ color: T.text }}>Get directions</a>
               <a href="tel:+441159257552" className="v2-textlink" style={{ color: T.text }}>0115 925 7552</a>
-              <a href="mailto:has@mccullochjewellers.co.uk" className="v2-textlink" style={{ color: T.text }}>Email us</a>
+              <a href="mailto:has@mccullochjewellers.co.uk" className="v2-textlink" style={{ color: T.text }}>has@mccullochjewellers.co.uk</a>
             </div>
           </div>
           <div className="v2-reveal v2-rv-mask v2-reveal-d1 v2-visitimg" style={{ position: "relative", aspectRatio: "5 / 4", overflow: "hidden", background: T.sand }}>

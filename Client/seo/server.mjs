@@ -92,6 +92,10 @@ const CATEGORY_COPY = loadCategoryCopy();
 
 // Services & aftercare pages (src/content/services.ts → ServicesV2): /services and /services/:slug.
 const SERVICES_TS = process.env.SERVICES_TS || path.join(HERE, 'services.ts');
+// Products whose web address was corrected (old slug → new slug); shared with the shop's product page.
+const MOVES_JSON = process.env.PRODUCT_MOVES_JSON || path.join(HERE, 'productMoves.json');
+let PRODUCT_MOVES = {};
+try { PRODUCT_MOVES = JSON.parse(fs.readFileSync(MOVES_JSON, 'utf8')); } catch (e) { console.error('[seo] product moves:', e.message); }
 function loadServices() {
   try {
     const src = fs.readFileSync(SERVICES_TS, 'utf8');
@@ -116,13 +120,16 @@ const plain = (s) => String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/\{metal\}
 function clip(s, n = 158) {
   s = plain(s);
   if (s.length <= n) return s;
+  // End on a whole sentence when one fits in a useful length; otherwise cut at a word.
+  const sentence = s.slice(0, n).match(/^.*[.!?](?=\s)/);
+  if (sentence && sentence[0].length >= 70) return sentence[0];
   const cut = s.slice(0, n - 1);
   return cut.slice(0, Math.max(cut.lastIndexOf(' '), n - 20)).replace(/[\s,;:–—-]+$/, '') + '…';
 }
 const abs = (u) => (!u ? '' : /^https?:\/\//i.test(u) ? u : `${MEDIA}${u.startsWith('/') ? '' : '/'}${u}`);
 const titleCase = (s) => String(s).toLowerCase().replace(/(^|[\s(/-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
 // Watch names from the supplier: UK spelling and no trailing full stop ("…SILVER GRAY STEEL STRAP, WOMEN.").
-const watchName = (s) => titleCase(String(s).replace(/\bmulticolor\b/gi, 'Multicolour').replace(/\bgray\b/gi, 'Grey').replace(/[\s.,]+$/, ''));
+const watchName = (s) => titleCase(String(s).replace(/\bmulticolor\b/gi, 'Multicolour').replace(/\bgray\b/gi, 'Grey').replace(/\b(?:for\s+)?wom[ae]n\b(?!')/gi, "Women's").replace(/\b(?:for\s+)?men\b(?!')/gi, "Men's").replace(/[\s.,]+$/, ''));
 const num = (v) => { const n = Number(String(v ?? '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) && n > 0 ? n : null; };
 
 // ── API with a small TTL cache ──────────────────────────────────────────────
@@ -311,7 +318,10 @@ async function resolve(pathname) {
   // Jewellery / rings product
   if (PRODUCT_PREFIX.has(prefix)) {
     const r = await api(`/products/${id}`);
-    if (r === 'missing') return notFound();
+    if (r === 'missing') {
+      const moved = PRODUCT_MOVES[decodeURIComponent(rawId).toLowerCase()];
+      return moved ? { status: 301, redirect: `/${prefix}/${moved}` } : notFound();
+    }
     const prod = r?.data?.product || r?.data;
     if (!prod?.name) return page({ title: BRAND, desc: DEFAULT_DESC });
     const canonical = productPath(prod, prefix);
@@ -419,7 +429,7 @@ async function resolve(pathname) {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name,
-      description: clip(d.shortDescription || d.descriptionExample || d.description || name, 500),
+      description: clip(String(d.descriptionExample || d.shortDescription || d.description || name).replace(/\{metal\}/g, 'your choice of metal'), 500),
       sku: d.id,
       image: hero ? [abs(hero)] : undefined,
       brand: { '@type': 'Brand', name: BRAND },
@@ -428,7 +438,7 @@ async function resolve(pathname) {
     if (low) ld.offers = { '@type': 'AggregateOffer', priceCurrency: 'GBP', lowPrice: low, highPrice: high || low, offerCount: 1, availability: 'https://schema.org/MadeToOrder', seller: { '@id': STORE['@id'] } };
     return page({
       title: `${name} | ${BRAND}`,
-      desc: clip(`${d.descriptionExample || d.shortDescription || d.description || name}${low ? ` From £${low.toLocaleString('en-GB')}.` : ''}`),
+      desc: clip(`${String(d.descriptionExample || d.shortDescription || d.description || name).replace(/\{metal\}/g, 'your choice of metal')}${low ? ` From £${low.toLocaleString('en-GB')}.` : ''}`),
       image: hero ? abs(hero) : DEFAULT_IMAGE,
       canonical,
       type: 'product',
@@ -545,7 +555,7 @@ async function buildSitemapNow() {
 const NAV = [['Engagement', '/engagement-rings'], ['Wedding', '/wedding-rings'], ['Jewellery', '/jewellery'], ['Watches', '/watches'],
   ['Bespoke', '/bespoke-design'], ['Our story', '/our-story'], ['Services', '/services'], ['Journal', '/blog/']];
 const FOOT = [
-  ['Shop', [['Engagement rings', '/engagement-rings'], ['Wedding bands', '/wedding-rings'], ['Fine jewellery', '/jewellery'], ['Earrings', '/earrings'], ['Pendants', '/pendants'], ['Bracelets', '/bracelets'], ['Watches', '/watches'], ['All rings', '/rings']]],
+  ['Shop', [['Engagement rings', '/engagement-rings'], ['Wedding rings', '/wedding-rings'], ['Fine jewellery', '/jewellery'], ['Earrings', '/earrings'], ['Pendants', '/pendants'], ['Bracelets', '/bracelets'], ['Watches', '/watches'], ['All rings', '/rings']]],
   ['Services', [['Bespoke design', '/bespoke-design'], ['Services & aftercare', '/services'], ['Repairs & aftercare', '/repairs'], ['Book an appointment', '/book-appointment'], ['Visit us', '/visit-us'], ['Contact', '/contact']]],
   ['Help', [['Delivery', '/delivery'], ['Returns & refunds', '/returns'], ['Warranty', '/warranty'], ['FAQs', '/faqs'], ['Customer service', '/customer-service']]],
   ['Guides', [['Ring size guide', '/ring-size-guide'], ['Diamond guide', '/diamond-guide'], ['Gemstone guide', '/gemstone-guide'], ['Birthstone guide', '/birthstone-guide'], ['Hallmark guide', '/hallmark-guide'], ['Jewellery care', '/jewellery-care']]],
@@ -659,7 +669,7 @@ async function bodyFor(pathname, head) {
     const designs = r?.designs || [];
     const byCat = new Map();
     for (const d of designs) { const c = d.category || 'Wedding rings'; if (!byCat.has(c)) byCat.set(c, []); byCat.get(c).push(d); }
-    return `${crumbBar([['Home', '/'], ['Wedding Rings', key]])}${h1('Wedding Rings')}<p>${esc(head.desc)}</p><p class="ssr-note">${designs.length} designs, each made to your size in your choice of metal.</p>`
+    return `${crumbBar([['Home', '/'], ['Wedding Rings', key]])}${h1('Wedding Rings')}<p>${esc(head.desc)}</p><p class="ssr-note">${new Set(designs.filter((d) => d.category !== 'Cluster').map((d) => d.collection || d.name)).size} designs, each made to your size in your choice of metal.</p>`
       + [...byCat].map(([c, ds]) => `<h2>${esc(c)}</h2>${cardList(ds.slice(0, 40).map((d) => ({ href: `/wedding-rings/${encodeURIComponent(d.id)}`, name: d.name, price: d.priceFrom ? `From ${money(d.priceFrom)}` : '', img: abs(d.hero && (d.hero.Y || d.hero.W || Object.values(d.hero)[0])) })))}`).join('')
       + copyBlock(key) + storeBlock;
   }

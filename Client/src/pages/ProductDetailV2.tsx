@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Link, useParams, useLocation } from 'react-router-dom';
+import { Link, useParams, useLocation, useNavigate } from 'react-router-dom';
+import PRODUCT_MOVES from '../content/productMoves.json';
 import { Button } from "@/components/ui/button";
 import { ChevronRight, ChevronLeft, Heart, Phone, MessageCircle, ChevronDown, ChevronUp, Plus, X, Minus, ZoomIn, ZoomOut, Play, Pause, Volume2, VolumeX, Check } from 'lucide-react';
 import LuxuryNavigationWhite from '@/components/LuxuryNavigationWhite';
@@ -521,6 +522,7 @@ const PD_CSS = `
 const ProductDetail = () => {
   const { productId } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const isEngagementRing = location.pathname.includes('engagement-ring');
   const [selectedMetal, setSelectedMetal] = useState('platinum');
   const [selectedMetalType, setSelectedMetalType] = useState('');
@@ -1033,6 +1035,9 @@ const ProductDetail = () => {
             setSelectedDiamondSize(data.data.product.available_diamond_sizes[0].id);
           }
         } else {
+          // A product whose web address was corrected: send the old address on to the new one.
+          const moved = (PRODUCT_MOVES as Record<string, string>)[decodeURIComponent(productId).toLowerCase()];
+          if (moved) { navigate(location.pathname.replace(/[^/]+\/?$/, moved) + location.search, { replace: true }); return; }
           setError(data.message || 'Failed to fetch product');
         }
       } catch (err) {

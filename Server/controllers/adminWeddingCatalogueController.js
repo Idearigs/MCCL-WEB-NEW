@@ -65,3 +65,61 @@ exports.updateCataloguePrices = async (req, res) => {
     client.release();
   }
 };
+
+/**
+ * PUT /admin/wedding-rings/catalogue-designs
+ *   body: { designs: [{ id, name?, collection?, description?, shortDescription?, descriptionExample? }], dryRun?: boolean }
+ * Corrects the shop-facing text of catalogue designs: name → product_name (the Allied
+ * design_name is kept as imported), collection, and description → description_template
+ * (the PDP copy, with {metal} filled in), short_description and description_example.
+ * Only the fields given change. One transaction;
+ * dryRun rolls back and reports before/after.
+ */
+const DESIGN_FIELDS = {
+  name: 'product_name', collection: 'collection', description: 'description_template',
+  shortDescription: 'short_description', descriptionExample: 'description_example',
+};
+
+exports.updateCatalogueDesigns = async (req, res) => {
+  const list = Array.isArray(req.body?.designs) ? req.body.designs : null;
+  const dryRun = req.body?.dryRun === true;
+  if (!list || !list.length || list.length > 2000) return res.status(400).json({ success: false, message: 'designs must be a non-empty array (at most 2000)' });
+  const rows = []; const seen = new Set();
+  for (const d of list) {
+    const id = typeof d?.id === 'string' ? d.id.trim() : '';
+    if (!id || seen.has(id)) return res.status(400).json({ success: false, message: `Missing or duplicate id: ${JSON.stringify(d)}` });
+    seen.add(id);
+    const set = {};
+    for (const [k, col] of Object.entries(DESIGN_FIELDS)) {
+      if (d[k] === undefined) continue;
+      const v = typeof d[k] === 'string' ? d[k].trim() : '';
+      if (!v || v.length > 2000) return res.status(400).json({ success: false, message: `Invalid ${k} for ${id}` });
+      set[col] = v;
+    }
+    if (!Object.keys(set).length) return res.status(400).json({ success: false, message: `Nothing to change for ${id}` });
+    rows.push({ id, set });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const changes = []; const missing = [];
+    for (const { id, set } of rows) {
+      const cols = Object.keys(set);
+      const before = await client.query(`SELECT design_id, ${cols.join(', ')} FROM wedding_designs WHERE design_id = $1`, [id]);
+      if (!before.rowCount) { missing.push(id); continue; }
+      const assigns = cols.map((c, i) => `${c} = $${i + 2}`).join(', ');
+      await client.query(`UPDATE wedding_designs SET ${assigns} WHERE design_id = $1`, [id, ...cols.map((c) => set[c])]);
+      changes.push({ id, before: before.rows[0], after: set });
+    }
+    if (missing.length) { await client.query('ROLLBACK'); return res.status(404).json({ success: false, message: 'Unknown design ids', missing }); }
+    await client.query(dryRun ? 'ROLLBACK' : 'COMMIT');
+    return res.json({ success: true, dryRun, data: { updated: changes.length, changes } });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('updateCatalogueDesigns error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to update catalogue designs' });
+  } finally {
+    client.release();
+  }
+};
