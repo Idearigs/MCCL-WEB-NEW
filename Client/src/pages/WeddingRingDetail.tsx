@@ -167,6 +167,8 @@ const CSS = `
   .wr-eyebrow { font-size: 11.5px; letter-spacing: 0.2em; text-transform: uppercase; color: ${T.text}; }
   .wr-h1 { font-family: ${FONT_DISPLAY}; font-weight: 400; font-size: clamp(34px, 4vw, 56px); line-height: 1.08; margin: 12px 0 0; color: ${T.text}; text-wrap: balance; }
   .wr-price { margin-top: 12px; font-size: 20px; letter-spacing: 0.04em; line-height: 1.2; font-variant-numeric: tabular-nums lining-nums; }
+  .wr-code { margin-top: 8px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: ${T.textMuted}; }
+  .wr-code span { margin-left: 6px; letter-spacing: 0.08em; color: ${T.text}; user-select: all; }
   .wr-sub { margin: 10px auto 0; max-width: 46ch; font-size: 14px; line-height: 1.6; color: ${T.textMuted}; }
 
   /* the order card: every decision (side by side on a wide screen without the two columns) */
@@ -618,6 +620,7 @@ const WeddingRingDetail = (): JSX.Element => {
         <header className="wr-head">
           <div className="wr-eyebrow">Wedding ring{kind ? ` · ${kind}` : ''}</div>
           <h1 className="wr-h1">{title}</h1>
+          {design?.id && <div className="wr-code">Product code<span>{design.id}</span></div>}
           <div className="wr-price" data-total>{onRequest ? 'Price on request' : money(price)}</div>
           {diamonds && <p className="wr-sub">{curRow?.carat ? `${curRow.carat}ct in total. ` : ''}{diamonds}.</p>}
           {onRequest && <p className="wr-sub">This pattern is cut to order across several widths and profiles, so we price it for you personally.</p>}

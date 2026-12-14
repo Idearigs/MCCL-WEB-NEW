@@ -271,6 +271,8 @@ const PD_CSS = `
   .pd-save { flex: none; width: 44px; height: 44px; margin: 4px -11px 0 0; display: flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 0; color: ${T.text}; transition: opacity 0.2s ease; }
   .pd-save:hover { opacity: 0.55; }
   .pd-tagline { margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: ${T.textMuted}; }
+  .pd-code { margin-top: 8px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: ${T.textMuted}; }
+  .pd-code span { margin-left: 6px; letter-spacing: 0.08em; color: ${T.text}; user-select: all; }
   .pd-priceline { margin-top: 18px; }
   .pd-chain { display: block; margin-top: 6px; font-size: 12.5px; letter-spacing: 0.06em; color: ${T.textMuted}; }
   .pd-price { font-family: ${FONT_BODY}; font-size: 20px; letter-spacing: 0.04em; line-height: 1.2; color: ${T.text}; font-variant-numeric: tabular-nums lining-nums; }
@@ -1771,6 +1773,8 @@ const ProductDetail = () => {
                 <svg width="22" height="20" viewBox="0 0 20 18" fill={saved ? 'currentColor' : 'none'} aria-hidden="true"><path d="M10 16.6C4.6 12.7 1 9.6 1 5.9 1 3.3 3 1.4 5.4 1.4c1.8 0 3.5 1 4.6 2.7 1.1-1.7 2.8-2.7 4.6-2.7C17 1.4 19 3.3 19 5.9c0 3.7-3.6 6.8-9 10.700z" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" /></svg>
               </button>
             </div>
+            {/* The stock code, so a customer can quote it on the phone or in the shop. */}
+            {productData.sku && <div className="pd-code">Product code<span>{productData.sku}</span></div>}
 
             {/* Deliberately little on show: the price, then one row per choice. The diamond
                 opens on our recommended stone, with its choices (type, carat, colour, clarity)
