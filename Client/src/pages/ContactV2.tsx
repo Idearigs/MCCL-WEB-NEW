@@ -236,7 +236,7 @@ const ContactV2 = (): JSX.Element => {
           <div className="ct-photo"><img src="/images/shopfront-2-upscaled.webp" alt="McCulloch showroom, Beeston" /></div>
           <div className="ct-block">
             <div className="ct-eyebrow">Address</div>
-            <p className="ct-p" style={{ margin: "12px 0 14px" }}>McCulloch Jewellers<br />7 The Square, Beeston<br />Nottingham NG9 2JG</p>
+            <p className="ct-p" style={{ margin: "12px 0 14px" }}>Andrew McCulloch Jewellers<br />7 The Square, Beeston<br />Nottingham NG9 2JG</p>
             <a href="https://maps.google.com/?q=7+The+Square+Beeston+Nottingham+NG9+2JG" target="_blank" rel="noreferrer" className="ct-link">Directions</a>
           </div>
           <div className="ct-block">

@@ -218,7 +218,7 @@ const PaymentForm = ({
     const pr = stripe.paymentRequest({
       country: "GB",
       currency: "gbp",
-      total: { label: "McCulloch Fine Jewellery", amount: Math.round(total * 100) },
+      total: { label: "Andrew McCulloch Jewellers", amount: Math.round(total * 100) },
       requestPayerName: true,
       requestPayerEmail: true,
     });

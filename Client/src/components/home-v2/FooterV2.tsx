@@ -157,7 +157,7 @@ const FooterV2 = (): JSX.Element => {
           </div>
         </div>
         <div style={{ paddingTop: 14, fontSize: 12, letterSpacing: "0.04em", color: T.onDarkMuted, lineHeight: 1.6 }}>
-          Beeston Jewellers Ltd, registered in England &amp; Wales No. 10915704. VAT No. 275322603. Registered office: 7 The Square, Beeston, Nottinghamshire, NG9 2JG.
+          Andrew McCulloch Jewellers is a trading name of Beeston Jewellers Ltd, registered in England &amp; Wales No. 10915704. VAT No. 275322603. Registered office: 7 The Square, Beeston, Nottinghamshire, NG9 2JG.
         </div>
       </div>
     </footer>

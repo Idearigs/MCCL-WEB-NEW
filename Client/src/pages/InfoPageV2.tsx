@@ -201,7 +201,7 @@ const ShowroomPanel = (): JSX.Element => (
     <div className="ip-shop-info">
       <div>
         <div className="ip-shop-k">Address</div>
-        <div className="ip-shop-v">McCulloch Jewellers<br />7 The Square, Beeston<br />Nottingham NG9 2JG</div>
+        <div className="ip-shop-v">Andrew McCulloch Jewellers<br />7 The Square, Beeston<br />Nottingham NG9 2JG</div>
       </div>
       <div>
         <div className="ip-shop-k">Telephone</div>
@@ -220,7 +220,7 @@ const ShowroomPanel = (): JSX.Element => (
       </div>
     </div>
     <div className="ip-shop-map">
-      <iframe title="Map: McCulloch Jewellers, 7 The Square, Beeston" src={`https://www.google.com/maps?q=${encodeURIComponent(SHOWROOM_QUERY)}&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+      <iframe title="Map: Andrew McCulloch Jewellers, 7 The Square, Beeston" src={`https://www.google.com/maps?q=${encodeURIComponent(SHOWROOM_QUERY)}&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
     </div>
   </div>
 );

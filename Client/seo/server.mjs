@@ -37,8 +37,8 @@ const API = (process.env.SEO_API_BASE || 'https://api.mccullochjewellers.co.uk/a
 const SITE = (process.env.SITE_URL || 'https://mccullochjewellers.co.uk').replace(/\/$/, '');
 const MEDIA = new URL(API).origin;
 
-const BRAND = 'McCulloch Jewellers';
-const DEFAULT_DESC = 'Engagement rings, wedding rings, fine jewellery and Swiss watches from McCulloch Jewellers in Beeston, Nottingham. Every ring set by hand in our own workshop, with bespoke design available.';
+const BRAND = 'Andrew McCulloch Jewellers';
+const DEFAULT_DESC = 'Engagement rings, wedding rings, fine jewellery and Swiss watches from Andrew McCulloch Jewellers in Beeston, Nottingham. Every ring set by hand in our own workshop, with bespoke design available.';
 const DEFAULT_IMAGE = `${SITE}/logo.png`;
 
 // ── Template ────────────────────────────────────────────────────────────────
@@ -160,18 +160,18 @@ const STATIC = {
   '/engagement-rings': { title: 'Engagement Rings — Natural & Lab-Grown Diamonds', desc: 'Solitaire, halo, vintage-inspired and contemporary engagement rings. Choose your metal and diamond — every ring set by hand in our Beeston, Nottingham workshop.' },
   '/wedding-rings': { title: 'Wedding Rings — Gold, Platinum & Diamond Bands', desc: 'Wedding rings in 9ct and 18ct gold, platinum and palladium — court, flat and diamond-set bands for men and women, in every width and weight.' },
   '/earrings': { title: 'Earrings — Diamond Studs, Drops & Hoops', desc: 'Diamond and gemstone earrings — studs, drops, hoops and halo designs in gold and platinum.' },
-  '/share-your-experience': { title: 'Share Your Experience — Leave a Review', desc: 'Had a piece made, remodelled or repaired by McCulloch Jewellers in Beeston? Tell us about it — reviews are checked before they appear.' },
+  '/share-your-experience': { title: 'Share Your Experience — Leave a Review', desc: 'Had a piece made, remodelled or repaired by Andrew McCulloch Jewellers in Beeston? Tell us about it — reviews are checked before they appear.' },
   '/pendants': { title: 'Pendants — Diamond & Gemstone Pendants', desc: 'Diamond and gemstone pendants — solitaire, halo, heart and cross designs in gold and platinum.' },
   '/bracelets': { title: 'Bracelets — Diamond, Tennis & Gold Bracelets', desc: 'Diamond tennis bracelets, bangles and gold bracelets, made and finished in our own workshop.' },
   '/jewellery': { title: 'Fine Jewellery — Earrings, Necklaces & Bracelets', desc: 'Fine jewellery from McCulloch: diamond and gemstone earrings, necklaces, pendants and bracelets in gold and platinum.' },
-  '/watches': { title: 'Watches — Roamer, Briston & Festina', desc: 'Swiss and designer watches from Roamer, Briston and Festina, available from McCulloch Jewellers in Beeston, Nottingham.' },
-  '/roamer': { title: 'Roamer Watches — Swiss Made', desc: 'Roamer Swiss-made watches — automatic and quartz collections, available from McCulloch Jewellers.' },
-  '/briston': { title: 'Briston Watches — Clubmaster & Streamliner', desc: 'Briston watches — Clubmaster, Streamliner and more, available from McCulloch Jewellers.' },
-  '/festina': { title: 'Festina Watches', desc: 'Festina watches — chronographs, titanium and classic collections, available from McCulloch Jewellers.' },
+  '/watches': { title: 'Watches — Roamer, Briston & Festina', desc: 'Swiss and designer watches from Roamer, Briston and Festina, available from Andrew McCulloch Jewellers in Beeston, Nottingham.' },
+  '/roamer': { title: 'Roamer Watches — Swiss Made', desc: 'Roamer Swiss-made watches — automatic and quartz collections, available from Andrew McCulloch Jewellers.' },
+  '/briston': { title: 'Briston Watches — Clubmaster & Streamliner', desc: 'Briston watches — Clubmaster, Streamliner and more, available from Andrew McCulloch Jewellers.' },
+  '/festina': { title: 'Festina Watches', desc: 'Festina watches — chronographs, titanium and classic collections, available from Andrew McCulloch Jewellers.' },
   '/bespoke-design': { title: 'Bespoke Jewellery Design in Nottingham', desc: 'Bespoke engagement rings and jewellery from a fifth-generation jeweller. Work directly with our expert jeweller to create a truly personal piece, designed and crafted in our Beeston workshop.' },
-  '/our-story': { title: 'Our Story', desc: 'The family story behind McCulloch Jewellers — jewellers and goldsmiths in Beeston, Nottingham.' },
-  '/contact': { title: 'Contact Us', desc: 'Contact McCulloch Jewellers — 7 The Square, Beeston, Nottingham NG9 2JG. Call 0115 925 7552 or send us a message.' },
-  '/customer-service': { title: 'Customer Service', desc: 'Help with orders, delivery, returns, sizing, repairs and aftercare from McCulloch Jewellers.' },
+  '/our-story': { title: 'Our Story', desc: 'The family story behind Andrew McCulloch Jewellers — jewellers and goldsmiths in Beeston, Nottingham.' },
+  '/contact': { title: 'Contact Us', desc: 'Contact Andrew McCulloch Jewellers — 7 The Square, Beeston, Nottingham NG9 2JG. Call 0115 925 7552 or send us a message.' },
+  '/customer-service': { title: 'Customer Service', desc: 'Help with orders, delivery, returns, sizing, repairs and aftercare from Andrew McCulloch Jewellers.' },
 };
 // Duplicate URLs → the one we want indexed.
 const ALIASES = {
@@ -592,7 +592,7 @@ const copyBlock = (key) => {
   const bold = (t) => esc(t).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   return c ? `<h2>${esc(c.heading)}</h2>${c.paras.map((t) => `<p>${bold(t)}</p>`).join('')}${linkList(c.links)}` : '';
 };
-const storeBlock = `<h2>Visit us</h2><p>McCulloch Jewellers, 7 The Square, Beeston, Nottingham NG9 2JG. Telephone <a href="tel:+441159257552">0115 925 7552</a>.</p><p><a href="/book-appointment">Book an appointment</a> · <a href="/contact">Contact us</a></p>`;
+const storeBlock = `<h2>Visit us</h2><p>Andrew McCulloch Jewellers, 7 The Square, Beeston, Nottingham NG9 2JG. Telephone <a href="tel:+441159257552">0115 925 7552</a>.</p><p><a href="/book-appointment">Book an appointment</a> · <a href="/contact">Contact us</a></p>`;
 
 function shell(main) {
   const nav = NAV.map(([t, h]) => `<a href="${h}">${esc(t)}</a>`).join('');
@@ -600,7 +600,7 @@ function shell(main) {
   return `<div class="ssr"><style>${SSR_CSS}</style>`
     + `<header class="ssr-top"><a class="ssr-logo" href="/">McCulloch</a><nav class="ssr-nav" aria-label="Main">${nav}</nav></header>`
     + `<main class="ssr-main">${main}</main>`
-    + `<footer class="ssr-foot"><nav aria-label="Footer">${foot}</nav><p>© ${new Date().getFullYear()} Andrew McCulloch Jewellers — 7 The Square, Beeston, Nottingham NG9 2JG · 0115 925 7552. Beeston Jewellers Ltd, registered in England &amp; Wales No. 10915704.</p></footer></div>`;
+    + `<footer class="ssr-foot"><nav aria-label="Footer">${foot}</nav><p>© ${new Date().getFullYear()} Andrew McCulloch Jewellers — 7 The Square, Beeston, Nottingham NG9 2JG · 0115 925 7552. Andrew McCulloch Jewellers is a trading name of Beeston Jewellers Ltd, registered in England &amp; Wales No. 10915704.</p></footer></div>`;
 }
 
 const productCard = (p) => ({
@@ -632,12 +632,12 @@ async function bodyFor(pathname, head) {
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/';
   const key = head.canonical || p;
   const h1 = (t) => `<h1>${esc(t)}</h1>`;
-  const title = String(head.title || '').replace(/\s*\|\s*McCulloch Jewellers$/, '');
+  const title = String(head.title || '').replace(/\s*\|\s*(?:Andrew )?McCulloch Jewellers$/, '');
 
   if (key === '/') {
     const [eng, rings] = await Promise.all([categoryProducts(['engagement-rings']), categoryProducts(['rings'])]);
     const ready = rings.filter((r) => r.is_live_stock).slice(0, 8);
-    return `${h1('McCulloch Jewellers — engagement rings, fine jewellery and watches in Beeston, Nottingham')}<p>${esc(DEFAULT_DESC)}</p>`
+    return `${h1('Andrew McCulloch Jewellers — engagement rings, fine jewellery and watches in Beeston, Nottingham')}<p>${esc(DEFAULT_DESC)}</p>`
       + `<h2>Shop</h2>${linkList([['Engagement rings', '/engagement-rings'], ['Wedding rings', '/wedding-rings'], ['All rings', '/rings'], ['Earrings', '/earrings'], ['Pendants', '/pendants'], ['Bracelets', '/bracelets'], ['Fine jewellery', '/jewellery'], ['Watches', '/watches'], ['Bespoke design', '/bespoke-design']])}`
       + (eng.length ? `<h2>Engagement rings</h2>${cardList(eng.slice(0, 8).map(productCard))}<p><a href="/engagement-rings">See all engagement rings</a></p>` : '')
       + (ready.length ? `<h2>Ready to ship</h2>${cardList(ready.map(productCard))}<p><a href="/rings?availability=live">See all ready-to-ship rings</a></p>` : '')

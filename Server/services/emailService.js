@@ -2,7 +2,7 @@ const nodemailer = require('nodemailer');
 const { logger } = require('../config/database');
 
 const FROM_ADDRESS = process.env.EMAIL_FROM || 'noreply@buymediamonds.co.uk';
-const FROM_NAME    = process.env.EMAIL_FROM_NAME || 'McCulloch';
+const FROM_NAME    = process.env.EMAIL_FROM_NAME || 'Andrew McCulloch Jewellers';
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'has@mccullochjewellers.co.uk';
 const FRONTEND_URL  = process.env.FRONTEND_URL  || 'https://mccullochjewellers.co.uk';
 // Owner/admin address that receives a notification for every new order.
@@ -39,7 +39,7 @@ const emailHeader = `
 
 const emailFooter = `
   <div style="text-align:center; margin-top:40px; padding-top:24px; border-top:1px solid #e5e7eb; color:#9ca3af; font-size:12px; line-height:1.8;">
-    <p style="margin:0 0 4px;">&copy; ${new Date().getFullYear()} McCulloch. All rights reserved.</p>
+    <p style="margin:0 0 4px;">&copy; ${new Date().getFullYear()} Andrew McCulloch Jewellers. All rights reserved.</p>
     <p style="margin:0 0 4px;"><a href="${FRONTEND_URL}" style="color:#C9A96E; text-decoration:none;">${FRONTEND_URL.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a></p>
     <p style="margin:0;">Questions? Email us at <a href="mailto:${SUPPORT_EMAIL}" style="color:#C9A96E; text-decoration:none;">${SUPPORT_EMAIL}</a></p>
   </div>`;
@@ -215,7 +215,7 @@ const sendOrderConfirmationEmail = async (orderData) => {
   const result = await transporter.sendMail({
     from:    `"${FROM_NAME}" <${FROM_ADDRESS}>`,
     to:      customerEmail,
-    subject: `Order Confirmed – ${orderNumber} | McCulloch`,
+    subject: `Order Confirmed – ${orderNumber} | Andrew McCulloch Jewellers`,
     html,
     replyTo: SUPPORT_EMAIL,
   });
@@ -562,7 +562,7 @@ const sendWelcomeEmail = async (customerEmail, firstName) => {
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Welcome to McCulloch</title></head>
+<title>Welcome to Andrew McCulloch Jewellers</title></head>
 <body style="margin:0; padding:0; background:#f9f6f1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#f9f6f1; padding:32px 16px;">
     <tr><td align="center">
@@ -617,7 +617,7 @@ const sendWelcomeEmail = async (customerEmail, firstName) => {
   const result = await transporter.sendMail({
     from:    `"${FROM_NAME}" <${FROM_ADDRESS}>`,
     to:      customerEmail,
-    subject: 'Welcome to McCulloch Fine Jewellery',
+    subject: 'Welcome to Andrew McCulloch Jewellers',
     html,
     replyTo: SUPPORT_EMAIL,
   });

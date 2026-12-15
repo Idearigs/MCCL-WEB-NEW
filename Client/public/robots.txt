@@ -1,4 +1,4 @@
-# robots.txt for McCulloch Jewellers
+# robots.txt for Andrew McCulloch Jewellers
 
 # Everyone, including search engines and AI assistants, may read the shop.
 # A bot that matches a named group below follows only that group, so the

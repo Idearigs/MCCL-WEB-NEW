@@ -1393,7 +1393,7 @@ export const INFO_PAGES: Record<string, InfoPage> = {
         "heading": "Our showroom",
         "paras": [
           "You are welcome to visit us in person. Our showroom is on The Square in Beeston, Nottingham, where our resident jeweller can talk you through a commission, a repair, a valuation or any piece in the collection.",
-          "McCulloch Jewellers, 7 The Square, Beeston, Nottingham NG9 2JG."
+          "Andrew McCulloch Jewellers, 7 The Square, Beeston, Nottingham NG9 2JG."
         ],
         "bullets": ["Telephone: 0115 925 7552", "Email: has@mccullochjewellers.co.uk"]
       },
