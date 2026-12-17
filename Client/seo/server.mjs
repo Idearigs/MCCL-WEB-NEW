@@ -38,7 +38,14 @@ const SITE = (process.env.SITE_URL || 'https://mccullochjewellers.co.uk').replac
 const MEDIA = new URL(API).origin;
 
 const BRAND = 'Andrew McCulloch Jewellers';
-const DEFAULT_DESC = 'Engagement rings, wedding rings, fine jewellery and Swiss watches from Andrew McCulloch Jewellers in Beeston, Nottingham. Every ring set by hand in our own workshop, with bespoke design available.';
+// Watches are switched off for now (owner, 17 Dec 2026): the shop's stock can't yet be matched to the
+// watch catalogue. Off, every watch page sends people home (302, temporary) and watches leave the
+// sitemap, menus and copy. Set WATCHES_ENABLED=true to bring them all back. Mirrors src/config/features.ts.
+const WATCHES_ENABLED = process.env.WATCHES_ENABLED === 'true';
+const WATCH_PAGE = /^\/(watches|roamer|briston|festina)(\/|$)|^\/(roamer|briston|festina)-watches\/?$/i;
+const DEFAULT_DESC = WATCHES_ENABLED
+  ? 'Engagement rings, wedding rings, fine jewellery and Swiss watches from Andrew McCulloch Jewellers in Beeston, Nottingham. Every ring set by hand in our own workshop, with bespoke design available.'
+  : 'Engagement rings, wedding rings and fine jewellery from Andrew McCulloch Jewellers in Beeston, Nottingham. Every ring set by hand in our own workshop, with bespoke design available.';
 const DEFAULT_IMAGE = `${SITE}/logo.png`;
 
 // ── Template ────────────────────────────────────────────────────────────────
@@ -155,7 +162,7 @@ async function api(p, ttlMs = 10 * 60_000) {
 
 // ── Static routes ───────────────────────────────────────────────────────────
 const STATIC = {
-  '/': { title: `${BRAND} | Engagement Rings, Fine Jewellery & Watches — Beeston, Nottingham`, desc: DEFAULT_DESC },
+  '/': { title: `${BRAND} | Engagement Rings${WATCHES_ENABLED ? ', Fine Jewellery & Watches' : ' & Fine Jewellery'} — Beeston, Nottingham`, desc: DEFAULT_DESC },
   '/rings': { title: 'Rings — Engagement, Wedding & Ready-to-Ship', desc: 'Engagement rings, wedding bands and ready-to-ship diamond and gemstone rings, set by hand in our Beeston workshop.' },
   '/engagement-rings': { title: 'Engagement Rings — Natural & Lab-Grown Diamonds', desc: 'Solitaire, halo, vintage-inspired and contemporary engagement rings. Choose your metal and diamond — every ring set by hand in our Beeston, Nottingham workshop.' },
   '/wedding-rings': { title: 'Wedding Rings — Gold, Platinum & Diamond Bands', desc: 'Wedding rings in 9ct and 18ct gold, platinum and palladium — court, flat and diamond-set bands for men and women, in every width and weight.' },
@@ -509,15 +516,15 @@ async function buildSitemapNow() {
   const urls = new Map(); // path → priority
   const add = (p, pr) => { if (!urls.has(p)) urls.set(p, pr); };
   add('/', '1.0');
-  for (const k of Object.keys(STATIC)) add(k, '0.8');
+  for (const k of Object.keys(STATIC)) if (WATCHES_ENABLED || !WATCH_PAGE.test(k)) add(k, '0.8');
   for (const k of Object.keys(INFO_ROUTES)) add(k, '0.4');
   if (SERVICES.landing) add('/services', '0.7');
   for (const x of SERVICES.pages) add(`/services/${x.slug}`, '0.6');
 
   const [prods, watches, colls, wedding] = await Promise.all([
     Promise.all(['engagement-rings', 'rings', 'earrings', 'necklaces', 'bracelets'].map((c) => api(`/products?category=${c}&limit=1000`, 60 * 60_000))),
-    api('/watches?limit=2000', 60 * 60_000),
-    api('/watches/collections/all', 60 * 60_000),
+    WATCHES_ENABLED ? api('/watches?limit=2000', 60 * 60_000) : { data: { watches: [] } },
+    WATCHES_ENABLED ? api('/watches/collections/all', 60 * 60_000) : { data: [] },
     api('/wedding/designs', 60 * 60_000),
   ]);
   let ok = true;
@@ -553,9 +560,9 @@ async function buildSitemapNow() {
 // follow its links. React's createRoot replaces it on first render, so people see
 // the normal site; the inline style only shapes the moment before the app loads.
 const NAV = [['Engagement', '/engagement-rings'], ['Wedding', '/wedding-rings'], ['Jewellery', '/jewellery'], ['Watches', '/watches'],
-  ['Bespoke', '/bespoke-design'], ['Our story', '/our-story'], ['Services', '/services'], ['Journal', '/blog/']];
+  ['Bespoke', '/bespoke-design'], ['Our story', '/our-story'], ['Services', '/services'], ['Journal', '/blog/']].filter(([, h]) => WATCHES_ENABLED || h !== '/watches');
 const FOOT = [
-  ['Shop', [['Engagement rings', '/engagement-rings'], ['Wedding rings', '/wedding-rings'], ['Fine jewellery', '/jewellery'], ['Earrings', '/earrings'], ['Pendants', '/pendants'], ['Bracelets', '/bracelets'], ['Watches', '/watches'], ['All rings', '/rings']]],
+  ['Shop', [['Engagement rings', '/engagement-rings'], ['Wedding rings', '/wedding-rings'], ['Fine jewellery', '/jewellery'], ['Earrings', '/earrings'], ['Pendants', '/pendants'], ['Bracelets', '/bracelets'], ...(WATCHES_ENABLED ? [['Watches', '/watches']] : []), ['All rings', '/rings']]],
   ['Services', [['Bespoke design', '/bespoke-design'], ['Services & aftercare', '/services'], ['Repairs & aftercare', '/repairs'], ['Book an appointment', '/book-appointment'], ['Visit us', '/visit-us'], ['Contact', '/contact']]],
   ['Help', [['Delivery', '/delivery'], ['Returns & refunds', '/returns'], ['Warranty', '/warranty'], ['FAQs', '/faqs'], ['Customer service', '/customer-service']]],
   ['Guides', [['Ring size guide', '/ring-size-guide'], ['Diamond guide', '/diamond-guide'], ['Gemstone guide', '/gemstone-guide'], ['Birthstone guide', '/birthstone-guide'], ['Hallmark guide', '/hallmark-guide'], ['Jewellery care', '/jewellery-care']]],
@@ -637,8 +644,8 @@ async function bodyFor(pathname, head) {
   if (key === '/') {
     const [eng, rings] = await Promise.all([categoryProducts(['engagement-rings']), categoryProducts(['rings'])]);
     const ready = rings.filter((r) => r.is_live_stock).slice(0, 8);
-    return `${h1('Andrew McCulloch Jewellers — engagement rings, fine jewellery and watches in Beeston, Nottingham')}<p>${esc(DEFAULT_DESC)}</p>`
-      + `<h2>Shop</h2>${linkList([['Engagement rings', '/engagement-rings'], ['Wedding rings', '/wedding-rings'], ['All rings', '/rings'], ['Earrings', '/earrings'], ['Pendants', '/pendants'], ['Bracelets', '/bracelets'], ['Fine jewellery', '/jewellery'], ['Watches', '/watches'], ['Bespoke design', '/bespoke-design']])}`
+    return `${h1(`Andrew McCulloch Jewellers — engagement rings, fine jewellery${WATCHES_ENABLED ? ' and watches' : ''} in Beeston, Nottingham`)}<p>${esc(DEFAULT_DESC)}</p>`
+      + `<h2>Shop</h2>${linkList([['Engagement rings', '/engagement-rings'], ['Wedding rings', '/wedding-rings'], ['All rings', '/rings'], ['Earrings', '/earrings'], ['Pendants', '/pendants'], ['Bracelets', '/bracelets'], ['Fine jewellery', '/jewellery'], ...(WATCHES_ENABLED ? [['Watches', '/watches']] : []), ['Bespoke design', '/bespoke-design']])}`
       + (eng.length ? `<h2>Engagement rings</h2>${cardList(eng.slice(0, 8).map(productCard))}<p><a href="/engagement-rings">See all engagement rings</a></p>` : '')
       + (ready.length ? `<h2>Ready to ship</h2>${cardList(ready.map(productCard))}<p><a href="/rings?availability=live">See all ready-to-ship rings</a></p>` : '')
       + storeBlock;
@@ -895,8 +902,12 @@ const server = http.createServer(async (req, res) => {
     if (/\.[a-z0-9]{1,5}$/i.test(url.pathname)) {
       return LEGACY_JUNK.test(url.pathname.toLowerCase()) ? send(410, 'text/plain', 'Gone') : send(404, 'text/plain', 'Not found');
     }
+    // Watches switched off: every watch page goes home, temporarily, so it can come back as it was.
+    const toHome = () => send(302, 'text/plain', 'Found', { Location: '/', 'Cache-Control': 'no-store' });
+    if (!WATCHES_ENABLED && WATCH_PAGE.test(url.pathname)) return toHome();
     // Old hand-built pages replaced by the redesigned brand and listing pages.
     const moved = MOVED_PAGES[url.pathname.replace(/\/+$/, '').toLowerCase()];
+    if (moved && !WATCHES_ENABLED && WATCH_PAGE.test(moved)) return toHome();
     if (moved) return redirect(moved);
     const alias = await productAlias(url.pathname);
     if (alias) return redirect(alias);
@@ -906,10 +917,14 @@ const server = http.createServer(async (req, res) => {
       return send(302, 'text/plain', 'Found', { Location: categoryFor(oldProduct[1]), 'Cache-Control': 'no-store' });
     }
     const head = alias === null ? { status: 404 } : await resolve(url.pathname);
+    // A live watch collection page (/collections/<watch collection>) while watches are off.
+    if (!WATCHES_ENABLED && head.status === 200 && /^\/collections\//i.test(url.pathname)) return toHome();
+    if (head.redirect && !WATCHES_ENABLED && WATCH_PAGE.test(head.redirect)) return toHome();
     if (head.redirect) return redirect(head.redirect);
     if (head.status === 404) {
       const to = await legacyTarget(url.pathname);
       if (to === GONE) return send(410, 'text/html; charset=utf-8', renderHead({ status: 410, title: 'Page removed', desc: DEFAULT_DESC, image: DEFAULT_IMAGE, robots: 'noindex', ld: [] }, NOT_FOUND_BODY));
+      if (to && !WATCHES_ENABLED && WATCH_PAGE.test(to)) return toHome(); // old watch URLs, while watches are off
       if (to && to !== url.pathname) return redirect(to);
       if (alias === null) return send(404, 'text/html; charset=utf-8', renderHead({ status: 404, title: 'Page not found', desc: DEFAULT_DESC, image: DEFAULT_IMAGE, robots: 'noindex', ld: [] }, NOT_FOUND_BODY));
     }

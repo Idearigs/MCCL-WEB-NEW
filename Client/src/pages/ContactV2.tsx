@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { WATCHES_ENABLED } from "@/config/features";
 import { Link, useSearchParams } from "react-router-dom";
 import NavigationV2 from "../components/home-v2/NavigationV2";
 import FooterV2 from "../components/home-v2/FooterV2";
@@ -23,7 +24,10 @@ const SUBJECTS: { value: string; label: string; placeholder: string }[] = [
   { value: "order", label: "An order", placeholder: "Which piece is it, and is your question about delivery, sizing or something else?" },
   { value: "repairs", label: "Repairs", placeholder: "Tell us what needs attention: a resize, a re-tip, a restring, or a clean and check." },
   { value: "valuations", label: "Valuations", placeholder: "What is the piece, and is the valuation for insurance or probate?" },
-  { value: "watches", label: "Watches", placeholder: "Which brand and model, and are you buying, selling or servicing?" },
+  // While watch sales are switched off (config/features.ts) this subject is for watch repairs only.
+  WATCHES_ENABLED
+    ? { value: "watches", label: "Watches", placeholder: "Which brand and model, and are you buying, selling or servicing?" }
+    : { value: "watches", label: "Watch repairs", placeholder: "Which brand and model, and what does it need: a battery, a strap, a service?" },
   { value: "other", label: "Something else", placeholder: "How can we help?" },
 ];
 
@@ -31,7 +35,7 @@ const DEPARTMENTS: { name: string; note: string; ext: string }[] = [
   { name: "Bespoke commissions", note: "New designs and remodels", ext: "201" },
   { name: "Workshop & repairs", note: "Sizing, restoration, servicing", ext: "202" },
   { name: "Valuations & insurance", note: "Insurance and probate", ext: "203" },
-  { name: "Watches", note: "Sales and servicing", ext: "204" },
+  WATCHES_ENABLED ? { name: "Watches", note: "Sales and servicing", ext: "204" } : { name: "Watch servicing", note: "Batteries, straps and repairs", ext: "204" },
 ];
 
 const EMPTY = { name: "", phone: "", email: "", subject: "bespoke", message: "", newsletter: false };

@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import { WATCHES_ENABLED } from "@/config/features";
 import { useEffect } from "react";
 import NavigationV2 from "../components/home-v2/NavigationV2";
 import FooterV2 from "../components/home-v2/FooterV2";
@@ -15,7 +16,8 @@ const PLACES = [
   { to: "/engagement-rings", label: "Engagement rings" },
   { to: "/wedding-rings", label: "Wedding rings" },
   { to: "/jewellery", label: "Jewellery" },
-  { to: "/watches", label: "Watches" },
+  // Watches are switched off for now (config/features.ts).
+  ...(WATCHES_ENABLED ? [{ to: "/watches", label: "Watches" }] : []),
 ];
 
 const NotFound = () => {

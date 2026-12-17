@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { WATCHES_ENABLED } from "@/config/features";
 import { Link } from "react-router-dom";
 import API_BASE_URL, { getMediaUrl } from "../../config/api";
 import { T, FONT_DISPLAY, FONT_BODY, SP } from "./tokens";
@@ -165,7 +166,7 @@ const MainContentV2 = (): JSX.Element => {
       })
       .catch(() => {});
     // A mix of brands rather than four near-identical watches from one.
-    Promise.all(["roamer", "briston", "festina"].map(b =>
+    if (WATCHES_ENABLED) Promise.all(["roamer", "briston", "festina"].map(b =>
       fetch(`${API_BASE_URL}/watches?brand=${b}&in_stock=true&limit=2`).then(r => r.json()).then(d => (d.success && d.data?.watches) || []).catch(() => [])))
       .then(([ro, br, fe]) => setWatches([ro[0], br[0], fe[0], ro[1] || br[1] || fe[1]].filter(Boolean).slice(0, 4)))
       .catch(() => {});
@@ -506,7 +507,9 @@ const MainContentV2 = (): JSX.Element => {
         </div>
       </section>
 
-      {/* 5. WATCHES — a short introduction beside two pieces, not a second product grid */}
+      {/* 5. WATCHES — a short introduction beside two pieces, not a second product grid.
+          Switched off for now (config/features.ts). */}
+      {WATCHES_ENABLED && (
       <section id="watches" style={{ padding: `${SP} ${pageX} 0` }}>
         <div style={{ maxWidth: 1250, margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(0, 0.85fr) minmax(0, 1.15fr)", gap: "clamp(32px, 6vw, 96px)", alignItems: "center" }} className="v2-split">
           <div className="v2-stagger">
@@ -543,6 +546,7 @@ const MainContentV2 = (): JSX.Element => {
           <Link to="/watches" className="v2-textlink v2-wcta-bottom" style={{ display: "none", justifySelf: "start" }}>All watches</Link>
         </div>
       </section>
+      )}
 
       {/* 6. HERITAGE — the page's one sand band: the old photograph as a mounted print, a date on either side */}
       <section id="heritage" style={{ marginTop: SP, background: T.sand, padding: `clamp(72px, 8vw, 124px) ${pageX}`, textAlign: "center" }}>

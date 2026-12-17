@@ -1,6 +1,6 @@
 # Andrew McCulloch Jewellers
 
-> Family jewellers on The Square in Beeston, Nottingham, UK. Engagement rings, wedding rings, fine jewellery and watches, made, set and repaired by hand in our own workshop, with natural and lab-grown diamonds and bespoke design.
+> Family jewellers on The Square in Beeston, Nottingham, UK. Engagement rings, wedding rings and fine jewellery, made, set and repaired by hand in our own workshop, with natural and lab-grown diamonds and bespoke design.
 
 - Address: 7 The Square, Beeston, Nottingham NG9 2JG, United Kingdom
 - Telephone: 0115 925 7552
@@ -19,7 +19,6 @@
 - [Earrings](https://mccullochjewellers.co.uk/earrings): diamond and gemstone studs, halos, hoops and drops
 - [Pendants](https://mccullochjewellers.co.uk/pendants)
 - [Bracelets](https://mccullochjewellers.co.uk/bracelets): gold link and station bracelets, many made to order in 9ct or 18ct gold
-- [Watches](https://mccullochjewellers.co.uk/watches): Roamer, Briston and Festina
 - [Bespoke design](https://mccullochjewellers.co.uk/bespoke-design)
 
 ## Help and guides
@@ -34,4 +33,4 @@
 
 ## Full catalogue
 
-- [Sitemap](https://mccullochjewellers.co.uk/sitemap.xml): every product, watch and page
+- [Sitemap](https://mccullochjewellers.co.uk/sitemap.xml): every product and page

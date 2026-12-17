@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { WATCHES_ENABLED } from "@/config/features";
 import API_BASE_URL from "../../config/api";
 import { T, FONT_DISPLAY, FONT_BODY } from "./tokens";
 
@@ -8,7 +9,8 @@ import { T, FONT_DISPLAY, FONT_BODY } from "./tokens";
  * submitted here appears on the site until an admin publishes it.
  */
 
-const CATEGORIES = ["Bespoke", "Engagement", "Wedding", "Servicing", "Watches", "Other"];
+// "Watches" comes back with the watch shop (config/features.ts); watch servicing reviews go under "Servicing".
+const CATEGORIES = ["Bespoke", "Engagement", "Wedding", "Servicing", ...(WATCHES_ENABLED ? ["Watches"] : []), "Other"];
 
 const ReviewForm = (): JSX.Element => {
   const [form, setForm] = useState({ author_name: "", location: "", category: "", body: "", email: "" });

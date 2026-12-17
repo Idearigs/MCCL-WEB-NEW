@@ -1,4 +1,5 @@
 import React from "react";
+import { WATCHES_ENABLED, isWatchShopPath } from "@/config/features";
 import { Link, useParams } from "react-router-dom";
 import NavigationV2 from "../components/home-v2/NavigationV2";
 import FooterV2 from "../components/home-v2/FooterV2";
@@ -185,7 +186,7 @@ const Detail = ({ s }: { s: ServicePage }): JSX.Element => {
                 {sec.paras.map(t => <p key={t} className="sv-p">{t}</p>)}
               </div>
             ))}
-            <div className="sv-related">{s.related.map(([t, h]) => <Link key={h} to={h} className="sv-link">{t}</Link>)}</div>
+            <div className="sv-related">{s.related.filter(([, h]) => WATCHES_ENABLED || !isWatchShopPath(h)).map(([t, h]) => <Link key={h} to={h} className="sv-link">{t}</Link>)}</div>
           </article>
           <Showroom subject={s.subject} />
         </div>

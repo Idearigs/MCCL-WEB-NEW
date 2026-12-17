@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { WATCHES_ENABLED } from "@/config/features";
 import { Link } from "react-router-dom";
 import { T, FONT_LOGO, FONT_BODY } from "./tokens";
 import PaymentBadges from "../PaymentBadges";
@@ -16,7 +17,8 @@ const columns: { title: string; links: { label: string; to: string; external?: b
       { label: "Engagement rings", to: "/engagement-rings" },
       { label: "Wedding rings", to: "/wedding" },
       { label: "Fine jewellery", to: "/jewellery" },
-      { label: "Watches", to: "/watches" },
+      // Watches are switched off for now (config/features.ts).
+      ...(WATCHES_ENABLED ? [{ label: "Watches", to: "/watches" }] : []),
       { label: "All rings", to: "/rings" },
     ],
   },

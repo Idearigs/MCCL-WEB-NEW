@@ -9,6 +9,7 @@ import { UserAuthProvider } from "./contexts/UserAuthContext";
 import { FavoritesProvider } from "./contexts/FavoritesContext";
 import { usePixelPageView } from "./hooks/usePixelPageView";
 import { ListingVisit } from "./hooks/useListingState";
+import { WATCHES_ENABLED } from "./config/features";
 
 // ── Eagerly loaded (tiny files or needed immediately) ──────────────────────
 import Index from "./pages/Index";
@@ -128,18 +129,28 @@ const AppRoutes = () => {
       <Route path="/necklaces" element={<Navigate to="/pendants" replace />} />
       <Route path="/bracelets" element={<ListingVisit><JewelleryListing category="bracelets" /></ListingVisit>} />
 
-      {/* Watches */}
-      <Route path="/watches" element={<ListingVisit><Watches /></ListingVisit>} />
-      <Route path="/roamer" element={<ListingVisit><Roamer /></ListingVisit>} />
-      <Route path="/briston" element={<ListingVisit><Briston /></ListingVisit>} />
-      <Route path="/festina" element={<ListingVisit><Festina /></ListingVisit>} />
-      <Route path="/festina-watches" element={<Navigate to="/festina" replace />} />
-      <Route path="/briston-watches" element={<Navigate to="/briston" replace />} />
-      <Route path="/roamer-watches" element={<Navigate to="/roamer" replace />} />
-      <Route path="/collections/festina-classic-collection" element={<Navigate to="/festina" replace />} />
-      <Route path="/collections/briston-heritage-collection" element={<Navigate to="/briston" replace />} />
-      <Route path="/collections/roamer-swiss-tradition" element={<Navigate to="/roamer" replace />} />
-      <Route path="/collections/:collectionSlug" element={<ListingVisit><WatchCollection /></ListingVisit>} />
+      {/* Watches: switched off for now (see config/features.ts); every watch URL goes home. */}
+      {WATCHES_ENABLED ? (
+        <>
+          <Route path="/watches" element={<ListingVisit><Watches /></ListingVisit>} />
+          <Route path="/roamer" element={<ListingVisit><Roamer /></ListingVisit>} />
+          <Route path="/briston" element={<ListingVisit><Briston /></ListingVisit>} />
+          <Route path="/festina" element={<ListingVisit><Festina /></ListingVisit>} />
+          <Route path="/festina-watches" element={<Navigate to="/festina" replace />} />
+          <Route path="/briston-watches" element={<Navigate to="/briston" replace />} />
+          <Route path="/roamer-watches" element={<Navigate to="/roamer" replace />} />
+          <Route path="/collections/festina-classic-collection" element={<Navigate to="/festina" replace />} />
+          <Route path="/collections/briston-heritage-collection" element={<Navigate to="/briston" replace />} />
+          <Route path="/collections/roamer-swiss-tradition" element={<Navigate to="/roamer" replace />} />
+          <Route path="/collections/:collectionSlug" element={<ListingVisit><WatchCollection /></ListingVisit>} />
+        </>
+      ) : (
+        <>
+          {["/watches", "/watches/*", "/roamer", "/briston", "/festina", "/festina-watches", "/briston-watches", "/roamer-watches", "/collections/*"].map(p => (
+            <Route key={p} path={p} element={<Navigate to="/" replace />} />
+          ))}
+        </>
+      )}
 
       {/* Product detail pages */}
       <Route path="/engagement-rings/:productId" element={<ProductDetailV2 />} />
@@ -150,7 +161,7 @@ const AppRoutes = () => {
       <Route path="/necklaces/:productId" element={<ProductDetailV2 />} />
       <Route path="/bracelets/:productId" element={<ProductDetailV2 />} />
       <Route path="/jewellery/:productId" element={<ProductDetailV2 />} />
-      <Route path="/watches/:productId" element={<WatchDetail />} />
+      {WATCHES_ENABLED && <Route path="/watches/:productId" element={<WatchDetail />} />}
       <Route path="/diamonds/:productId" element={<ProductDetail />} />
       <Route path="/product/:productId" element={<ProductDetailV2 />} />
 

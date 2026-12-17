@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
+import { WATCHES_ENABLED } from "@/config/features";
 import { Link } from "react-router-dom";
 import { Menu, X, Search as SearchIcon, User as UserIcon, Heart as HeartIcon, ShoppingBag as BagIcon } from "lucide-react";
 import { useCart } from "../../contexts/CartContext";
@@ -254,7 +255,8 @@ const NAV_ITEMS = [
   { key: "pendants", label: "Pendants", to: "/pendants", hasMenu: false },
   { key: "bracelets", label: "Bracelets", to: "/bracelets", hasMenu: false },
   { key: "earrings", label: "Earrings", to: "/earrings", hasMenu: true },
-  { key: "watches", label: "Watches", to: "/watches", hasMenu: true },
+  // Watches are switched off for now (config/features.ts); the item comes back with the switch.
+  ...(WATCHES_ENABLED ? [{ key: "watches", label: "Watches", to: "/watches", hasMenu: true }] : []),
   { key: "bespoke", label: "Bespoke", to: "/bespoke-design", hasMenu: false },
   { key: "story", label: "Our story", to: "/our-story", hasMenu: false },
   { key: "services", label: "Services", to: "/services", hasMenu: true },
@@ -331,7 +333,7 @@ const NavigationV2 = ({ solid: forceSolid = false }: { solid?: boolean }): JSX.E
   useEffect(() => {
     fetch(`${API_BASE_URL}/products/navigation`).then(r => r.json())
       .then(d => { if (d.success) setNavigationData(d.data); }).catch(() => {});
-    fetch(`${API_BASE_URL}/watches/featured-collections`).then(r => r.json())
+    if (WATCHES_ENABLED) fetch(`${API_BASE_URL}/watches/featured-collections`).then(r => r.json())
       .then(d => { if (d.success) setWatchBrands(d.data); }).catch(() => {});
   }, []);
 

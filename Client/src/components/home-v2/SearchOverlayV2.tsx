@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { WATCHES_ENABLED } from "@/config/features";
 import { Link, useNavigate } from "react-router-dom";
 import API_BASE_URL, { getMediaUrl } from "../../config/api";
 import { T, FONT_DISPLAY, FONT_BODY } from "./tokens";
@@ -16,7 +17,8 @@ import { T, FONT_DISPLAY, FONT_BODY } from "./tokens";
 
 const M2 = T.textMuted; // was #8A8377 (3.5:1): secondary text uses the palette muted
 const A9 = T.textMuted; // was #A9A196 (2.4:1)
-const GROUP_ORDER = ["Engagement rings", "Wedding rings", "Jewellery", "Watches"];
+// Watches are switched off for now (config/features.ts), so their tile and results are left out.
+const GROUP_ORDER = ["Engagement rings", "Wedding rings", "Jewellery", ...(WATCHES_ENABLED ? ["Watches"] : [])];
 const POPULAR = ["Solitaire", "Hidden halo", "Platinum", "Emerald cut", "Eternity", "Pear cut"];
 const RECENT_KEY = "mcculloch_recent_searches";
 
@@ -300,7 +302,7 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
     Promise.all([
       // Count wedding designs the way the wedding page shows them: one per collection.
       fetch(`${API_BASE_URL}/wedding/designs`).then((r) => r.json()).then((d) => new Set((d?.designs || []).filter((x: any) => x.category !== "Cluster").map((x: any) => x.collection || x.name)).size).catch(() => 0),
-      fetch(`${API_BASE_URL}/watches?limit=1`).then((r) => r.json()).then((d) => Number(d?.data?.pagination?.total_items) || 0).catch(() => 0),
+      WATCHES_ENABLED ? fetch(`${API_BASE_URL}/watches?limit=1`).then((r) => r.json()).then((d) => Number(d?.data?.pagination?.total_items) || 0).catch(() => 0) : Promise.resolve(0),
     ]).then(([wedding, watches]) => setExtraCounts({ wedding, watches }));
   }, [isOpen]); // eslint-disable-line
 
