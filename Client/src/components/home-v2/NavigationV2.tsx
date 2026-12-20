@@ -264,7 +264,14 @@ const NAV_ITEMS = [
   { key: "journal", label: "Journal", to: "/blog/", hasMenu: false },
 ];
 
-const NavigationV2 = ({ solid: forceSolid = false }: { solid?: boolean }): JSX.Element => {
+// layout "centred" (new homepage preview, client wireframe Phase 1): a utility bar (Contact us | Book an
+// appointment), the logo centred above the links, Pendants / Bracelets / Earrings folded into Jewellery,
+// "Our story" shown as "Our heritage" (same /our-story URL). "classic" is the live header, unchanged.
+const NavigationV2 = ({ solid: forceSolid = false, layout = "classic" }: { solid?: boolean; layout?: "classic" | "centred" }): JSX.Element => {
+  const centred = layout === "centred";
+  const items = centred
+    ? NAV_ITEMS.filter(i => !["pendants", "bracelets", "earrings"].includes(i.key)).map(i => (i.key === "story" ? { ...i, label: "Our heritage" } : i))
+    : NAV_ITEMS;
   // Preview-only: open a menu from the URL hash so the panel can be captured (not for the real site).
   const [menu, setMenu] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -519,7 +526,7 @@ const NavigationV2 = ({ solid: forceSolid = false }: { solid?: boolean }): JSX.E
   const active = menu ? menuContent[menu] : null;
 
   // Desktop mega menu: opened by hover or keyboard focus on its top-level link.
-  const activeItem = NAV_ITEMS.find(i => i.key === menu);
+  const activeItem = items.find(i => i.key === menu);
   const megaPanel = active ? (
             <div id="v2nav-panel" style={{ position: "absolute", top: "100%", left: 0, right: 0, whiteSpace: "normal", textAlign: "left", letterSpacing: "normal", fontSize: 14, color: T.text, background: "#FFFEFD", borderTop: `1px solid ${T.rule}`, borderBottom: `1px solid ${T.rule}`, boxShadow: "0 22px 40px -34px rgba(28,26,23,0.25)" }}>
               {/* Three zones: the section name, short link groups, one small feature. Kept shallow so it never fills the screen. */}
@@ -579,6 +586,8 @@ const NavigationV2 = ({ solid: forceSolid = false }: { solid?: boolean }): JSX.E
         .v2nav-tap { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 !important; }
         .v2-skip { position: fixed; left: 12px; top: -60px; z-index: 100; padding: 12px 18px; background: ${T.ink}; color: ${T.paper}; font-family: ${FONT_BODY}; font-size: 13px; text-decoration: none; transition: top 0.2s ease; }
         .v2-skip:focus { top: 12px; }
+        .v2nav-utillink { padding: 8px 0; }
+        .v2nav-utillink:hover { text-decoration: underline; text-decoration-color: ${T.gold}; text-underline-offset: 5px; }
         .v2nav-util:hover { text-decoration: underline; text-decoration-color: ${T.gold}; text-decoration-thickness: 1px; text-underline-offset: 6px; }
         .v2nav-sublink { display: block; padding: 5px 6px 5px 8px; margin-left: -8px; font-size: 13px; color: ${T.body}; border-radius: 3px; transition: background 0.2s ease, color 0.2s ease; }
         .v2nav-sublink:hover { text-decoration: underline; text-decoration-color: ${T.gold}; text-decoration-thickness: 1px; text-underline-offset: 5px; }
@@ -598,7 +607,14 @@ const NavigationV2 = ({ solid: forceSolid = false }: { solid?: boolean }): JSX.E
         {/* Trust / reassurance strip — sits above the header on every page.
             Transparent over the homepage hero (forceSolid false, not yet scrolled),
             solid dark once scrolled or on any forced-solid page. */}
-        <TrustBarV2 solid={forceSolid || scrolled} hidden={!forceSolid && pastHero} />
+        {centred ? (
+          <div className="v2nav-utilbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, padding: "0 clamp(20px, 3vw, 52px)", minHeight: 34, background: T.sand, borderBottom: `1px solid ${T.rule}`, fontSize: 12, letterSpacing: "0.08em", color: T.text }}>
+            <Link to="/contact" className="v2nav-utillink">Contact us</Link>
+            <Link to="/book-appointment" className="v2nav-utillink">Book an appointment</Link>
+          </div>
+        ) : (
+          <TrustBarV2 solid={forceSolid || scrolled} hidden={!forceSolid && pastHero} />
+        )}
 
         {/* Header */}
         <header
@@ -611,8 +627,46 @@ const NavigationV2 = ({ solid: forceSolid = false }: { solid?: boolean }): JSX.E
           }}
           style={{ position: "relative", zIndex: 50, background: headerBg, backdropFilter: blur, WebkitBackdropFilter: blur, borderBottom: `1px solid ${headerBorder}`, transition: "background 0.35s ease, border-color 0.35s ease" }}
         >
+          {/* Desktop, centred layout: logo row (icons on the right), then the links on their own row */}
+          {centred && (
+            <div className="hidden xl:block">
+              <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", padding: "18px clamp(24px, 3vw, 52px) 16px" }}>
+                <div />
+                <Link to="/" onMouseEnter={() => setMenu(null)} onFocus={() => setMenu(null)} style={{ display: "block", lineHeight: 1, textAlign: "center" }}>
+                  <div style={{ fontFamily: FONT_LOGO, fontSize: 30, letterSpacing: "0.16em", paddingLeft: "0.16em", color: navColor }}>McCulloch</div>
+                  <div style={{ fontSize: 10, letterSpacing: "0.4em", paddingLeft: "0.4em", textTransform: "uppercase", color: T.gold, marginTop: 7 }}>Fine jewellery</div>
+                </Link>
+                <div onFocus={() => setMenu(null)} style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 4, whiteSpace: "nowrap", fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", color: navColor, marginRight: -12, transition: "color 0.35s ease" }}>
+                  <button className="v2nav-util v2nav-tap v2nav-icon" onMouseEnter={() => setMenu(null)} onClick={() => setSearchOpen(true)} aria-label="Search" title="Search"><SearchIcon size={19} strokeWidth={1.6} /></button>
+                  <button className="v2nav-util v2nav-tap v2nav-icon" onClick={openWishlist} aria-label={favoritesCount > 0 ? `Wish list, ${favoritesCount} item${favoritesCount === 1 ? "" : "s"}` : "Wish list"} title="Wish list"><HeartIcon size={19} strokeWidth={1.6} />{navBadge(favoritesCount)}</button>
+              {isAuthenticated
+                ? <Link to="/account" className="v2nav-util v2nav-tap v2nav-icon" aria-label={`Account, signed in as ${accountFirstName}`} title={`Signed in as ${user?.email || accountFirstName}`}><UserIcon size={19} strokeWidth={1.6} /></Link>
+                : <button className="v2nav-util v2nav-tap v2nav-icon" onClick={() => setAuthOpen(true)} aria-label="Sign in" title="Sign in"><UserIcon size={19} strokeWidth={1.6} /></button>}
+                  <button className="v2nav-util v2nav-tap v2nav-icon" onClick={openCart} aria-label={`Bag, ${getCartCount()} item${getCartCount() === 1 ? "" : "s"}`} title="Bag"><BagIcon size={19} strokeWidth={1.6} />{navBadge(getCartCount())}</button>
+                </div>
+              </div>
+              <nav aria-label="Main" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "clamp(18px, 2.2vw, 38px)", padding: "11px clamp(24px, 3vw, 52px) 12px", borderTop: `1px solid ${T.rule}`, whiteSpace: "nowrap", fontSize: 12, letterSpacing: "0.14em", textTransform: "uppercase", color: navColor }}>
+                {items.map(item => (
+                  <React.Fragment key={item.key}>
+                    {item.key === "bespoke" && <span aria-hidden="true" style={{ width: 1, height: 16, background: T.line }} />}
+                    <Link id={`v2nav-top-${item.key}`} to={item.to} reloadDocument={item.to.startsWith("/blog")} className="v2nav-item"
+                      onMouseEnter={() => setMenu(item.hasMenu ? item.key : null)}
+                      onFocus={() => setMenu(item.hasMenu ? item.key : null)}
+                      aria-haspopup={item.hasMenu ? "true" : undefined}
+                      aria-expanded={item.hasMenu ? menu === item.key : undefined}
+                      aria-controls={item.hasMenu ? "v2nav-panel" : undefined}>
+                      {item.label}
+                    </Link>
+                    {item.hasMenu && menu === item.key && megaPanel}
+                  </React.Fragment>
+                ))}
+              </nav>
+            </div>
+          )}
+
           {/* Desktop row */}
           {/* Full link row from 1280px; below that the menu drawer (ten links need the width). */}
+          {!centred && (
           <div className="hidden xl:grid" style={{ gridTemplateColumns: "auto 1fr auto", alignItems: "center", gap: "clamp(16px, 2vw, 48px)", padding: "16px clamp(24px, 3vw, 52px)" }}>
             <Link to="/" onMouseEnter={() => setMenu(null)} onFocus={() => setMenu(null)} style={{ display: "block", lineHeight: 1 }}>
               <div style={{ fontFamily: FONT_LOGO, fontSize: 25, letterSpacing: "0.16em", color: navColor, transition: "color 0.35s ease" }}>McCulloch</div>
@@ -644,6 +698,7 @@ const NavigationV2 = ({ solid: forceSolid = false }: { solid?: boolean }): JSX.E
               <button className="v2nav-util v2nav-tap v2nav-icon" onClick={openCart} aria-label={`Bag, ${getCartCount()} item${getCartCount() === 1 ? "" : "s"}`} title="Bag"><BagIcon size={19} strokeWidth={1.6} />{navBadge(getCartCount())}</button>
             </div>
           </div>
+          )}
 
           {/* Mobile row */}
           <div className="flex xl:hidden" style={{ alignItems: "center", justifyContent: "space-between", padding: "12px 20px" }}>
@@ -676,7 +731,7 @@ const NavigationV2 = ({ solid: forceSolid = false }: { solid?: boolean }): JSX.E
                 style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 0", borderBottom: `1px solid ${T.rule}`, fontSize: 15, letterSpacing: "0.02em", color: T.text, animation: "v2itemIn 0.4s cubic-bezier(0.22,1,0.36,1) both", animationDelay: "0.03s" }}>
                 <span>Ready to Ship</span>
               </Link>
-              {NAV_ITEMS.map((item, idx) => {
+              {items.map((item, idx) => {
                 const content = menuContent[item.key];
                 const expandable = item.hasMenu && content && content.columns.length > 0;
                 const isOpen = navOpen === item.key;

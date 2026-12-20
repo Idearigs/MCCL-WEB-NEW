@@ -18,6 +18,8 @@ import MaintenancePage from "./pages/MaintenancePage";
 
 // ── Lazily loaded pages (split into separate chunks) ──────────────────────
 const Jewellery         = lazy(() => import("./pages/JewelleryAllV2"));
+// New homepage preview for client sign-off (not linked, not indexed)
+const IndexV3           = lazy(() => import("./pages/IndexV3"));
 const Watches           = lazy(() => import("./pages/WatchesV2"));
 const Cart              = lazy(() => import("./pages/CartV2"));
 const Checkout          = lazy(() => import("./pages/CheckoutV2"));
@@ -109,6 +111,7 @@ const AppRoutes = () => {
     <Routes>
       {/* Home — eager */}
       <Route path="/" element={<Index />} />
+      <Route path="/new-home" element={<IndexV3 />} />
 
       {/* Shop */}
       <Route path="/products" element={<Navigate to="/jewellery" replace />} />

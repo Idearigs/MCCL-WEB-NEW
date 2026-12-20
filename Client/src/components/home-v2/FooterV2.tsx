@@ -66,7 +66,8 @@ const columns: { title: string; links: { label: string; to: string; external?: b
   },
 ];
 
-const FooterV2 = (): JSX.Element => {
+// heritage: show "Our story" as "Our heritage" (new homepage preview); the link stays /our-story.
+const FooterV2 = ({ heritage = false }: { heritage?: boolean } = {}): JSX.Element => {
   const [email, setEmail] = useState("");
   const [foot, setFoot] = useState<string | null>(null);
   const [signup, setSignup] = useState<"idle" | "sending" | "done" | "error">("idle");
@@ -134,7 +135,7 @@ const FooterV2 = (): JSX.Element => {
                   {col.links.map(l => (
                     l.external
                       ? <a key={l.label} href={l.to} target="_blank" rel="noreferrer">{l.label}</a>
-                      : <Link key={l.label} to={l.to} reloadDocument={l.to.startsWith("/blog")}>{l.label}</Link>
+                      : <Link key={l.label} to={l.to} reloadDocument={l.to.startsWith("/blog")}>{heritage && l.to === "/our-story" ? "Our heritage" : l.label}</Link>
                   ))}
                 </div>
               </div>

@@ -213,7 +213,7 @@ const MOVED_PAGES = {
   '/jewellery/appetite-diamond-stud-cluster-earrings-in-9ct-yellow-gold': '/earrings/apatite-diamond-stud-cluster-earrings-in-9ct-yellow-gold',
 };
 // Real pages that shouldn't appear in search (account, basket, legacy duplicates).
-const NOINDEX = /^\/(cart|checkout|thank-you|account|orders|favorites|verify-email|auth|admin|secure-viewing|products|product|diamonds)(\/|$)/;
+const NOINDEX = /^\/(cart|checkout|thank-you|account|orders|favorites|verify-email|auth|admin|secure-viewing|products|product|diamonds|new-home)(\/|$)/;
 // Collections that have their own hand-built page rather than /collections/:slug.
 const LEGACY_COLLECTIONS = new Set(['festina-classic-collection', 'briston-heritage-collection', 'roamer-swiss-tradition']);
 
