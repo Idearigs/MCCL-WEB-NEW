@@ -162,10 +162,14 @@ async function api(p, ttlMs = 10 * 60_000) {
 
 // ── Static routes ───────────────────────────────────────────────────────────
 const STATIC = {
-  '/': { title: `${BRAND} | Engagement Rings${WATCHES_ENABLED ? ', Fine Jewellery & Watches' : ' & Fine Jewellery'} — Beeston, Nottingham`, desc: DEFAULT_DESC },
+  // Home, engagement and wedding titles + descriptions: the client's own wording (24 Dec 2026), used as
+  // given (full: no "| brand" suffix). Swiss watches are only mentioned while the watch shop is switched on.
+  '/': { full: true, title: `${BRAND} | Bespoke & Fine Jewellery | Beeston, Nottingham`, desc: WATCHES_ENABLED
+    ? '5th-gen independent jewellers in Beeston, Nottingham. Bespoke & fine jewellery, Swiss watches & in-house workshop repairs. Free parking & appointments.'
+    : '5th-gen independent jewellers in Beeston, Nottingham. Bespoke & fine jewellery and in-house workshop repairs. Free parking & appointments.' },
   '/rings': { title: 'Rings — Engagement, Wedding & Ready-to-Ship', desc: 'Engagement rings, wedding bands and ready-to-ship diamond and gemstone rings, set by hand in our Beeston workshop.' },
-  '/engagement-rings': { title: 'Engagement Rings — Natural & Lab-Grown Diamonds', desc: 'Solitaire, halo, vintage-inspired and contemporary engagement rings. Choose your metal and diamond — every ring set by hand in our Beeston, Nottingham workshop.' },
-  '/wedding-rings': { title: 'Wedding Rings — Gold, Platinum & Diamond Bands', desc: 'Wedding rings in 9ct and 18ct gold, platinum and palladium — court, flat and diamond-set bands for men and women, in every width and weight.' },
+  '/engagement-rings': { full: true, crumb: 'Engagement Rings', title: 'Engagement Rings Nottingham | Lab & Natural | McCulloch', desc: 'Discover solitaire, halo, vintage & bespoke engagement rings in Nottingham. Hand-set in our Beeston workshop with natural & lab-grown diamonds.' },
+  '/wedding-rings': { full: true, crumb: 'Wedding Rings', title: 'Wedding Rings Nottingham | Shaped & Bespoke | McCulloch', desc: 'Explore classic, shaped & bespoke wedding rings in Nottingham. Crafted in platinum & gold inside our Beeston workshop. Book a private fitting today.' },
   '/earrings': { title: 'Earrings — Diamond Studs, Drops & Hoops', desc: 'Diamond and gemstone earrings — studs, drops, hoops and halo designs in gold and platinum.' },
   '/share-your-experience': { title: 'Share Your Experience — Leave a Review', desc: 'Had a piece made, remodelled or repaired by Andrew McCulloch Jewellers in Beeston? Tell us about it — reviews are checked before they appear.' },
   '/pendants': { title: 'Pendants — Diamond & Gemstone Pendants', desc: 'Diamond and gemstone pendants — solitaire, halo, heart and cross designs in gold and platinum.' },
@@ -293,7 +297,7 @@ async function resolve(pathname) {
   }
   if (STATIC[key]) {
     const s = STATIC[key];
-    return page({ title: key === '/' ? s.title : `${s.title} | ${BRAND}`, desc: s.desc, canonical: key, ld: key === '/' ? [STORE] : [crumbs([['Home', '/'], [s.title.split(' — ')[0], key]])] });
+    return page({ title: s.full ? s.title : `${s.title} | ${BRAND}`, desc: s.desc, canonical: key, ld: key === '/' ? [STORE] : [crumbs([['Home', '/'], [s.crumb || s.title.split(' — ')[0], key]])] });
   }
   if (key === '/faqs' && INFO.faqs.length) {
     const qs = INFO.faqs.flatMap((g) => g.items);
