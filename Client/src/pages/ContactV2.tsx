@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { WATCHES_ENABLED } from "@/config/features";
 import { Link, useSearchParams } from "react-router-dom";
 import NavigationV2 from "../components/home-v2/NavigationV2";
@@ -43,6 +43,13 @@ const EMPTY = { name: "", phone: "", email: "", subject: "bespoke", message: "",
 const ContactV2 = (): JSX.Element => {
   // ?subject=repairs (from the Services pages) opens the form on that subject.
   const [params] = useSearchParams();
+  // /contact#enquiry (e.g. "Book a ring consultation" on the homepage) opens straight at the form,
+  // after the site's scroll-to-top has run.
+  useEffect(() => {
+    if (window.location.hash !== "#enquiry") return;
+    const t = window.setTimeout(() => document.getElementById("enquiry")?.scrollIntoView({ block: "start" }), 120);
+    return () => window.clearTimeout(t);
+  }, []);
   const [form, setForm] = useState(() => {
     const want = params.get("subject");
     return SUBJECTS.some(x => x.value === want) ? { ...EMPTY, subject: want as string } : EMPTY;
@@ -177,7 +184,7 @@ const ContactV2 = (): JSX.Element => {
       <main className="ct-wrap ct-main">
         {/* Enquiry form */}
         <div>
-          <div className="ct-eyebrow">Send an enquiry</div>
+          <div className="ct-eyebrow" id="enquiry" style={{ scrollMarginTop: "calc(var(--v2nav-h, 100px) + 24px)" }}>Send an enquiry</div>
           <h2 className="ct-h2" style={{ marginTop: 16 }}>Tell us what you’re after.</h2>
           <p className="ct-p" style={{ maxWidth: "50ch", margin: "16px 0 32px" }}>Choose a subject and we’ll route your message to the right bench. The more detail you give, the better we can help.</p>
 

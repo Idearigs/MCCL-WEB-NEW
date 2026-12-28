@@ -10,10 +10,11 @@ import { useAfterLoad } from "../../hooks/use-after-load";
 /**
  * MainContentV3: the new homepage body, from the client's Phase 1 wireframe (Dec 2026).
  * Shown at /new-home for sign-off; the live homepage (MainContentV2) is unchanged.
- * Changes from V2: solid header above the hero; collections with inline labels and a
- * 410px square preview (2x2 grid on phones); a new Bridal & Engagement Atelier (50/50,
- * auto-advancing carousel); "Our heritage"; Signature Pieces (ring, pendant, earrings,
- * bracelet on white cards with metal finishes) moved below the heritage band; no watches.
+ * Changes from V2: centred header (transparent over the hero); collections with inline labels,
+ * the client's photographs and a square preview (2x2 grid on phones); a new Bridal & Engagement
+ * Atelier (50/50, auto-advancing carousel, couple first); "Our heritage" with the client's image;
+ * Signature Pieces (three per category: rings, earrings, necklaces, bracelets) below the heritage
+ * band; no watches. Revision 2 per the client's spec of 28 Dec 2026.
  */
 
 // Resolve a product's preview render for a given metal name (e.g. "yellow gold",
@@ -92,11 +93,12 @@ const roundPrice = (n?: number) => (n ? "£" + Math.round(n).toLocaleString("en-
 
 // Small labels: 12px minimum, darker gold on light grounds for contrast; brand gold on dark ones.
 // Small labels: text colour with a short gold hairline (class "v2-eyebrow"); gold is never small text on light grounds.
+// Category photographs supplied by the client (Google Drive, 28 Dec 2026), squared to 960 and 480.
 const CATS = [
-  { to: "/rings", label: "Rings", meta: "Engagement & more", img: "/images/cat-rings.jpeg" },
-  { to: "/earrings", label: "Earrings", meta: "Studs to drops", img: "/images/cat-earrings.jpeg" },
-  { to: "/pendants", label: "Necklaces", meta: "Pendants & chains", img: "/images/cat-necklaces.jpeg" },
-  { to: "/bracelets", label: "Bracelets", meta: "Tennis & bangles", img: "/images/cat-bracelets.jpeg" },
+  { to: "/rings", label: "Rings", meta: "Engagement & more", img: "/images/home-v3/cat-rings" },
+  { to: "/earrings", label: "Earrings", meta: "Studs to drops", img: "/images/home-v3/cat-earrings" },
+  { to: "/pendants", label: "Necklaces", meta: "Pendants & chains", img: "/images/home-v3/cat-necklaces" },
+  { to: "/bracelets", label: "Bracelets", meta: "Tennis & bangles", img: "/images/home-v3/cat-bracelets" },
 ];
 const eyebrow: React.CSSProperties = { fontSize: 12, letterSpacing: "0.2em", textTransform: "uppercase", color: T.text };
 const h2Style: React.CSSProperties = { fontFamily: FONT_DISPLAY, fontWeight: 400, lineHeight: 1.2, margin: 0, color: T.text };
@@ -105,11 +107,11 @@ const pageX = "clamp(24px, 3vw, 52px)";
 
 
 // ── Bridal & Engagement Atelier carousel ────────────────────────────────────
-// Placeholder photographs from the site's own library until the couple shoot is supplied.
+// Stills from the site's own wedding film (the hero video), couple first as the client asked.
 const ATELIER_SLIDES = [
-  { img: "/images/Engagement.png", pos: "50% 50%", kicker: "I. The proposal", caption: "Engagement rings set by hand in our Beeston workshop" },
-  { img: "/images/Wedding.jpg", pos: "64% 50%", kicker: "II. The vows", caption: "Wedding bands made to your size, in gold or platinum" },
-  { img: "/images/commission-two-into-one.jpeg", pos: "50% 55%", kicker: "III. Forever: bespoke pairings", caption: "Engagement and wedding rings shaped to sit together" },
+  { img: "/images/home-v3/couple-3.jpg", pos: "50% 30%", kicker: "I. The proposal", caption: "Engagement rings set by hand in our Beeston workshop" },
+  { img: "/images/home-v3/couple-15.jpg", pos: "50% 50%", kicker: "II. The vows", caption: "Engagement and wedding rings made to sit together" },
+  { img: "/images/home-v3/couple-23.jpg", pos: "50% 60%", kicker: "III. Forever", caption: "Wedding bands made to your size, in gold or platinum" },
 ];
 
 const AtelierCarousel = (): JSX.Element => {
@@ -148,58 +150,86 @@ const AtelierCarousel = (): JSX.Element => {
 };
 
 // ── Signature pieces ────────────────────────────────────────────────────────
-// One ring, pendant, pair of earrings and bracelet, read live from the catalogue. A "finish" is
-// one choice under the card (metal colour and/or carat); it sets the photo, label and price.
-const SIGNATURE = [
-  { slug: "clio-bj-066", path: "/engagement-rings", line: "Halo engagement ring · Your choice of diamond" },
-  { slug: "natural-diamond-halo-pendant-in-18ct-white-gold", path: "/necklaces", line: "Round diamond in a diamond halo" },
-  { slug: "pearl-pear-lab-diamond-drop-earrings", path: "/earrings", line: "Pearl & pear lab-grown diamond drop" },
-  { slug: "diamond-link-bracelet", path: "/bracelets", line: "Diamond-set links" },
+// Three pieces per category, in the client's order (rings, earrings, necklaces, bracelets), read live
+// from the catalogue. A "finish" is one choice under the card (metal colour and/or carat); it sets the
+// photo, label and price.
+const SIGNATURE_GROUPS = [
+  { key: "rings", label: "Rings", all: "/engagement-rings", path: "/engagement-rings", items: [
+    { slug: "solene", line: "Pear diamond on a diamond-set band" },
+    { slug: "beatrice", line: "Halo engagement ring" },
+    { slug: "brigid", line: "Solitaire on a twisted band" },
+  ] },
+  { key: "earrings", label: "Earrings", all: "/earrings", path: "/earrings", items: [
+    { slug: "pearl-pear-lab-diamond-drop-earrings", line: "Pearl & pear lab-grown diamond drops" },
+    { slug: "lab-diamond-sunburst-drop-earrings", line: "Lab-grown diamond sunburst drops" },
+    { slug: "pear-lab-diamond-huggie-hoop-earrings", line: "Pear lab-grown diamond huggie hoops" },
+  ] },
+  { key: "necklaces", label: "Necklaces", all: "/pendants", path: "/necklaces", items: [
+    { slug: "sapphire-cluster-pendant-in-9ct-yellow-gold", line: "Sapphire & diamond cluster" },
+    { slug: "natural-diamond-halo-pendant-in-18ct-white-gold", line: "Round diamond in a diamond halo" },
+    { slug: "green-tourmaline-lab-diamond-pendant-in-9ct-yellow-gold", line: "Green tourmaline & lab-grown diamonds" },
+  ] },
+  { key: "bracelets", label: "Bracelets", all: "/bracelets", path: "/bracelets", items: [
+    { slug: "diamond-link-bracelet", line: "Diamond-set links" },
+    { slug: "floral-gemstone-station-bracelet", line: "Floral stations in your choice of stone" },
+    { slug: "half-tennis-paperclip-bracelet", line: "Half tennis, half paperclip chain" },
+  ] },
 ];
 interface Finish { label: string; swatch: string; chip?: string; price: number; image: string | null; metal?: string; variantId?: string }
-interface Piece { id: string; slug: string; name: string; line: string; href: string; category?: string; liveStock: boolean; from: boolean; quick: boolean; finishes: Finish[] }
+interface Piece { id: string; slug: string; name: string; line: string; href: string; category?: string; liveStock: boolean; from: boolean; quick: boolean; cta: string; finishes: Finish[] }
 
 const toneOf = (s: string) => /rose/i.test(s) ? SWATCH["rose gold"] : /white|platinum|silver/i.test(s) ? SWATCH["white gold"] : SWATCH["yellow gold"];
 const metalImage = (p: any, metalId: string): string | null =>
   ((p.images || []).find((x: any) => x.metal_id === metalId && x.is_metal_preview) || (p.images || []).find((x: any) => x.metal_id === metalId))?.url || null;
+const carat = (name: string) => name.split("·")[0].replace(/\s*gold\s*$/i, "").trim();
 
-const buildPiece = (p: any, cfg: typeof SIGNATURE[number]): Piece => {
+const buildPiece = (p: any, line: string, path: string): Piece => {
   const primary = p.images?.find((x: any) => x.is_primary)?.url || p.images?.[0]?.url || null;
   const metals = (p.available_metals || []).filter((m: any) => !/silver/i.test(m.name) && metalImage(p, m.id));
   const variants: any[] = p.variants || [];
   const base = Number(p.sale_price || p.base_price) || 0;
+  // Variants like "9ct gold · Sapphire": the stone is chosen on the product page, so group by carat and show "from".
+  const stoneChoice = variants.some(v => /·/.test(v.name));
   let finishes: Finish[];
   if (p.nivoda_enabled) {
     // Engagement ring: price depends on the diamond chosen on the ring's page, so show the "from" price.
-    finishes = metals.map((m: any) => ({ label: m.name, swatch: toneOf(m.name), price: base, image: metalImage(p, m.id), metal: m.name }));
+    finishes = metals.length
+      ? metals.map((m: any) => ({ label: m.name, swatch: toneOf(m.name), price: base, image: metalImage(p, m.id), metal: m.name }))
+      : [{ label: "18ct gold or platinum", swatch: SWATCH["white gold"], price: base, image: primary }];
+  } else if (stoneChoice) {
+    const by = new Map<string, number>();
+    variants.forEach(v => { const c = carat(v.name); by.set(c, Math.min(by.get(c) ?? Infinity, Number(v.price))); });
+    finishes = [...by.entries()].map(([c, price]) => ({ label: `${c} yellow gold`, swatch: SWATCH["yellow gold"], chip: c, price, image: primary, metal: "Yellow Gold" }));
   } else if (variants.length && metals.length) {
     const v = variants.find(x => /18ct/i.test(x.name)) || variants[0];
-    finishes = metals.map((m: any) => ({ label: `${v.name.replace(/\s*gold$/i, "")} ${m.name}`, swatch: toneOf(m.name), price: Number(v.price), image: metalImage(p, m.id), metal: m.name, variantId: v.id }));
+    finishes = metals.map((m: any) => ({ label: `${carat(v.name)} ${m.name}`, swatch: toneOf(m.name), price: Number(v.price), image: metalImage(p, m.id), metal: m.name, variantId: v.id }));
   } else if (variants.length) {
-    finishes = variants.map(v => ({ label: `${v.name.replace(/\s*gold$/i, "")} yellow gold`, swatch: SWATCH["yellow gold"], chip: v.name.replace(/\s*gold$/i, ""), price: Number(v.price), image: primary, metal: "Yellow Gold", variantId: v.id }));
+    finishes = variants.map(v => ({ label: `${carat(v.name)} yellow gold`, swatch: SWATCH["yellow gold"], chip: carat(v.name), price: Number(v.price), image: primary, metal: "Yellow Gold", variantId: v.id }));
   } else {
-    const m = (p.name.match(/\b(9ct|14ct|18ct|platinum)\b[^,]*$/i) || [""])[0];
+    const m = (p.name.match(/\b(9ct|10ct|14ct|18ct|platinum)\b[^,]*$/i) || [""])[0];
     finishes = [{ label: m || "", swatch: toneOf(m || p.name), price: base, image: primary, metal: m || undefined }];
   }
   if (!finishes.length) finishes = [{ label: "", swatch: SWATCH["yellow gold"], price: base, image: primary }];
   return {
-    id: p.id, slug: p.slug, line: cfg.line, href: `${cfg.path}/${p.slug}`,
-    name: p.name.replace(/\s+in\s+(9ct|14ct|18ct|platinum).*$/i, "").replace(/^Pearl & Pear Lab Diamond Drop Earrings$/, "Pearl & Pear Drop Earrings"),
-    category: p.category?.slug, liveStock: !!p.is_live_stock, from: !!p.nivoda_enabled,
-    // Straight into the bag only when nothing else needs choosing (no diamond, no size).
-    quick: !p.nivoda_enabled && !(p.available_sizes || []).length,
+    id: p.id, slug: p.slug, line, href: `${path}/${p.slug}`,
+    name: p.name.replace(/\s+in\s+(9ct|10ct|14ct|18ct|platinum).*$/i, "").replace(/^Pearl & Pear Lab Diamond Drop Earrings$/, "Pearl & Pear Drop Earrings"),
+    category: p.category?.slug, liveStock: !!p.is_live_stock, from: !!p.nivoda_enabled || stoneChoice,
+    // Straight into the bag only when nothing else needs choosing (no diamond, stone or size).
+    quick: !p.nivoda_enabled && !stoneChoice && !(p.available_sizes || []).length,
+    cta: p.nivoda_enabled ? "Choose your diamond" : stoneChoice ? "Choose your stone" : "Choose options",
     finishes,
   };
 };
 
-const useSignaturePieces = (): Piece[] => {
-  const [pieces, setPieces] = useState<Piece[]>([]);
+const useSignaturePieces = (): Record<string, Piece[]> => {
+  const [groups, setGroups] = useState<Record<string, Piece[]>>({});
   useEffect(() => {
-    Promise.all(SIGNATURE.map(cfg => fetch(`${API_BASE_URL}/products/${cfg.slug}`).then(r => r.json())
-      .then(d => { const p = d?.data?.product || d?.data || d?.product; return p?.id ? buildPiece(p, cfg) : null; }).catch(() => null)))
-      .then(list => setPieces(list.filter(Boolean) as Piece[]));
+    Promise.all(SIGNATURE_GROUPS.map(g => Promise.all(g.items.map(it => fetch(`${API_BASE_URL}/products/${it.slug}`).then(r => r.json())
+      .then(d => { const p = d?.data?.product || d?.data || d?.product; return p?.id ? buildPiece(p, it.line, g.path) : null; }).catch(() => null)))
+      .then(list => [g.key, list.filter(Boolean) as Piece[]] as const)))
+      .then(entries => setGroups(Object.fromEntries(entries)));
   }, []);
-  return pieces;
+  return groups;
 };
 
 const MainContentV3 = (): JSX.Element => {
@@ -211,6 +241,58 @@ const MainContentV3 = (): JSX.Element => {
   // Finish chosen per signature card (index into its finishes).
   const [finish, setFinish] = useState<Record<string, number>>({});
   const [added, setAdded] = useState<string | null>(null);
+
+  // One signature card (white, rounded; the finish row under it sets photo, label and price).
+  const sigCard = (p: Piece, i: number) => {
+    const f: Finish = p.finishes[Math.min(finish[p.id] || 0, p.finishes.length - 1)];
+    const add = () => {
+      addToCart({
+        id: p.id, slug: p.slug, name: p.name, price: f.price, metal: f.variantId ? f.label.replace(/\b\w/g, c => c.toUpperCase()).replace(/Ct\b/g, "ct") : f.metal, image: f.image ? getMediaUrl(f.image) : "",
+        type: "jewelry", productUrl: p.href, category: p.category, liveStock: p.liveStock,
+        ...(f.variantId ? { variant_id: f.variantId } : {}), selectedOptions: { metal: f.metal },
+      } as any);
+      setAdded(p.id); window.setTimeout(() => setAdded(a => (a === p.id ? null : a)), 2200);
+    };
+    return (
+      <div key={p.id} className={`v3-sigcard v2-reveal${i ? ` v2-reveal-d${Math.min(i, 3)}` : ""}`} style={{ display: "flex", flexDirection: "column", background: "#FFFFFF", border: `1px solid ${T.rule}`, borderRadius: 12, padding: "clamp(12px, 1.3vw, 20px)" }}>
+        <div style={{ position: "relative", aspectRatio: "1 / 1", background: "#FFFFFF", border: `1px solid ${T.rule}`, borderRadius: 10, overflow: "hidden" }}>
+          <Link to={p.href} aria-label={p.name} style={{ position: "absolute", inset: 0 }}>
+            {f.image && <img src={getMediaUrl(f.image)} alt={`${p.name}${f.label ? `, ${f.label.toLowerCase()}` : ""}`} loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: "7%" }} />}
+          </Link>
+          {p.quick
+            ? <button type="button" className="v3-quick" onClick={add} style={{ position: "absolute", right: 12, bottom: 12 }}>{added === p.id ? "Added ✓" : "+ Quick add"}</button>
+            : <Link to={p.href} className="v3-quick" style={{ position: "absolute", right: 12, bottom: 12 }}>{p.cta}</Link>}
+        </div>
+        <Link to={p.href} style={{ display: "block", color: T.text, marginTop: 18 }}>
+          <div className="v3-signame" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+            <span style={{ fontFamily: FONT_DISPLAY, fontSize: "clamp(20px, 1.7vw, 25px)", lineHeight: 1.2 }}>{p.name}</span>
+            <span style={{ flex: "none", fontSize: 15, fontWeight: 600 }}>{p.from ? "From " : ""}{roundPrice(f.price)}</span>
+          </div>
+          <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.5, color: T.textMuted }}>{p.line}</div>
+        </Link>
+        <div style={{ marginTop: "auto", paddingTop: 16 }}>
+          <div className="v3-sigfinish" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 43, paddingTop: 12, borderTop: `1px solid ${T.rule}` }}>
+            <span style={{ fontSize: 11.5, letterSpacing: "0.12em", textTransform: "uppercase", whiteSpace: "nowrap", color: T.text }}>{f.label}</span>
+            {p.finishes.length > 1 && (
+              <div role="group" aria-label={`${p.name}: finish`} style={{ display: "flex", gap: 2, marginRight: -8 }}>
+                {p.finishes.map((x: Finish, n: number) => {
+                  const on = n === (finish[p.id] || 0);
+                  return (
+                    <button key={n} type="button" title={x.label} aria-label={x.label} aria-pressed={on} onClick={() => setFinish(c => ({ ...c, [p.id]: n }))}
+                      style={{ minWidth: 30, height: 30, padding: 0, border: 0, background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      {x.chip
+                        ? <span style={{ padding: "3px 8px", fontSize: 11.5, letterSpacing: "0.04em", borderRadius: 999, border: `1px solid ${on ? T.text : T.line}`, color: T.text }}>{x.chip}</span>
+                        : <span style={{ width: 16, height: 16, borderRadius: "50%", background: x.swatch, boxShadow: on ? `0 0 0 2px #FFFFFF, 0 0 0 3px ${T.text}` : "inset 0 0 0 1px rgba(0,0,0,0.14)" }} />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   // Section entrances: mark each [.v2-reveal] / [.v2-stagger] element .is-in once, as it enters the viewport.
   const rootRef = useRef<HTMLDivElement>(null);
@@ -400,14 +482,12 @@ const MainContentV3 = (): JSX.Element => {
         /* ── V3 (new homepage) ── */
         .v3-colrow:hover .v3-colarrow { transform: translateX(4px); }
         .v3-colarrow { transition: transform 0.25s ease; }
-        .v3-askbtn { transition: background 0.2s ease; }
-        .v3-askbtn:hover { background: ${T.cream} !important; }
         .v3-quick { display: inline-block; padding: 7px 12px; background: ${T.cream}; border: 1px solid ${T.rule}; border-radius: 999px; cursor: pointer; font-family: ${FONT_BODY}; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: ${T.text}; transition: background 0.2s ease, color 0.2s ease; }
         .v3-quick:hover { background: ${T.ink}; color: ${T.cream} !important; border-color: ${T.ink}; }
         .v3-sigcard img { transition: transform 0.5s ease, opacity 0.3s ease; }
         .v3-sigcard:hover img { transform: scale(1.04); }
         @media (max-width: 1023px) {
-          .v3-siggrid { grid-template-columns: 1fr 1fr !important; }
+          .v3-siggrid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 14px !important; }
           .v3-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) !important; gap: 40px !important; }
           .v3-colstage { width: 100% !important; }
         }
@@ -427,23 +507,23 @@ const MainContentV3 = (): JSX.Element => {
           #atelier, #signature { padding-top: 72px !important; }
           .v3-pill { flex: 1 1 100%; text-align: center; }
           /* Signature: two cards a row, tighter type */
-          .v3-siggrid { grid-template-columns: 1fr 1fr !important; gap: 12px !important; margin-top: 28px !important; }
-          .v3-sigcard { padding: 10px !important; }
+          /* one row per category that scrolls sideways, cards snap into place */
+          .v3-siggrid { display: flex !important; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 24px; gap: 12px !important; margin: 0 -24px; padding: 0 24px 6px; scrollbar-width: none; }
+          .v3-siggrid::-webkit-scrollbar { display: none; }
+          .v3-siggrid > * { flex: 0 0 72%; scroll-snap-align: start; }
+          .v3-sigcard { padding: 12px !important; }
           .v3-quick { padding: 6px 9px; font-size: 9.5px; letter-spacing: 0.08em; }
           .v3-signame { flex-direction: column; gap: 4px !important; }
-          .v3-sigfinish { flex-direction: column; align-items: flex-start !important; gap: 4px !important; }
-          .v3-sigfinish > div { margin-left: -7px; margin-right: 0 !important; }
           .v3-atelier-card { aspect-ratio: 1 / 1 !important; }
-          #top { height: calc(100svh - var(--v2nav-h, 110px)) !important; min-height: 460px !important; }
         }
       `}</style>
 
       {/* 1. HERO — full-screen film, minimal centred text that eases in on load */}
-      <section id="top" className="v2-on-dark" style={{ position: "relative", height: "calc(100vh - var(--v2nav-h, 150px))", minHeight: 520, background: T.ink, overflow: "hidden" }}>
+      <section id="top" className="v2-on-dark" style={{ position: "relative", height: "100vh", minHeight: 620, background: T.ink, overflow: "hidden" }}>
         <VideoCover base="/videos/hero" poster="/videos/hero-poster.jpg" title="McCulloch brand film" formats={["mp4", "webm"]}
-          buttonStyle={{ top: 16, right: pageX }} />
+          buttonStyle={{ top: "calc(var(--v2nav-h, 112px) + 16px)", right: pageX }} />
         {/* An even veil keeps centred white text readable on any frame; a little extra at the top for the header */}
-        <div className="v2-hero-overlay" style={{ position: "absolute", inset: 0, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", padding: `40px ${pageX}`, background: "linear-gradient(to bottom, rgba(28,26,23,0.4) 0%, rgba(28,26,23,0.3) 22%, rgba(28,26,23,0.34) 70%, rgba(28,26,23,0.5) 100%)" }}>
+        <div className="v2-hero-overlay" style={{ position: "absolute", inset: 0, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", padding: `var(--v2nav-h, 112px) ${pageX} 40px`, background: "linear-gradient(to bottom, rgba(28,26,23,0.5) 0%, rgba(28,26,23,0.3) 22%, rgba(28,26,23,0.34) 70%, rgba(28,26,23,0.5) 100%)" }}>
           <div style={{ maxWidth: 980, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center" }}>
             <div className="v2-hero-in v2-hero-label" style={{ fontSize: 11.5, textTransform: "uppercase", color: "#F1EBDF", marginBottom: "clamp(20px, 3vh, 34px)" }}>The Celestial Collection</div>
             <h1 style={{ fontFamily: FONT_DISPLAY, fontWeight: 400, letterSpacing: "0.01em", fontSize: "clamp(26px, 3.2vw, 46px)", lineHeight: 1.2, margin: 0, color: "#FFFFFF" }}>
@@ -472,15 +552,15 @@ const MainContentV3 = (): JSX.Element => {
 
       {/* 2. THE COLLECTIONS: inline labels on the left, one 410px square preview that follows the list (2x2 tiles on phones) */}
       <section className="v2-s-cats" style={{ padding: `${SP} ${pageX} 0` }}>
-        <div className="v3-cols" style={{ maxWidth: 1130, margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(0, 1fr) 410px", gap: "clamp(40px, 9vw, 140px)", alignItems: "center" }}>
+        <div className="v3-cols" style={{ maxWidth: 1130, margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(0, 1fr) 440px", gap: "clamp(40px, 9vw, 140px)", alignItems: "center" }}>
           <div className="v2-stagger">
             <div className="v2-eyebrow" style={{ ...eyebrow, marginBottom: 26 }}>The collections</div>
             <div className="v3-coltiles">
               {CATS.map((c, i) => (
                 <Link key={c.to} to={c.to} className="v3-colrow" onMouseEnter={() => setCat(i)} onFocus={() => setCat(i)}
                   style={{ display: "flex", alignItems: "baseline", gap: 18, padding: "clamp(16px, 1.6vw, 22px) 0", borderTop: `1px solid ${T.line}`, borderBottom: i === CATS.length - 1 ? `1px solid ${T.line}` : undefined, color: T.text, opacity: cat === i ? 1 : 0.45, transition: "opacity 0.35s ease" }}>
-                  <span className="v3-colthumb" style={{ display: "none", position: "relative", aspectRatio: "1 / 1", overflow: "hidden", background: T.sand }}>
-                    <img src={c.img.replace(/\.jpeg$/, "-480.jpg")} width={480} height={480} alt="" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                  <span className="v3-colthumb" style={{ display: "none", position: "relative", aspectRatio: "1 / 1", overflow: "hidden", borderRadius: 8, background: T.sand }}>
+                    <img src={`${c.img}-480.jpg`} width={480} height={480} alt="" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
                   </span>
                   <span className="v3-collabel" style={{ fontFamily: FONT_DISPLAY, fontSize: "clamp(28px, 3vw, 44px)", lineHeight: 1.05 }}>{c.label}</span>
                   <span className="v3-colmeta" style={{ fontSize: 11.5, letterSpacing: "0.16em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{c.meta}</span>
@@ -489,15 +569,11 @@ const MainContentV3 = (): JSX.Element => {
               ))}
             </div>
           </div>
-          <div className="v3-colstage v2-reveal v2-rv-mask v2-reveal-d1" style={{ position: "relative", width: 410, maxWidth: "100%", aspectRatio: "1 / 1", overflow: "hidden", background: T.sand }}>
+          <div className="v3-colstage v2-reveal v2-rv-mask v2-reveal-d1" style={{ position: "relative", width: 440, maxWidth: "100%", aspectRatio: "1 / 1", overflow: "hidden", borderRadius: 10, background: T.sand }}>
             {CATS.map((c, i) => (
-              <img key={c.to} src={c.img.replace(/\.jpeg$/, "-960.jpg")} width={960} height={960} alt="" loading={i ? "lazy" : undefined}
+              <img key={c.to} src={`${c.img}-960.jpg`} width={960} height={960} alt="" loading={i ? "lazy" : undefined}
                 style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: cat === i ? 1 : 0, transition: "opacity 0.6s ease" }} />
             ))}
-            <button type="button" className="v3-askbtn" onClick={() => { const b = document.querySelector<HTMLElement>("[data-cw-launch]"); if (b) b.click(); else window.location.href = "/contact"; }}
-              style={{ position: "absolute", right: 14, bottom: 14, display: "flex", alignItems: "center", gap: 9, padding: "11px 15px", background: "#FFFFFF", border: 0, cursor: "pointer", fontFamily: FONT_BODY, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: T.text, boxShadow: "0 6px 18px -10px rgba(28,26,23,0.4)" }}>
-              <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: T.gold }} />Ask the workshop
-            </button>
           </div>
         </div>
       </section>
@@ -513,7 +589,7 @@ const MainContentV3 = (): JSX.Element => {
             <p style={{ margin: "22px 0 0", fontSize: 12, letterSpacing: "0.14em", textTransform: "uppercase", lineHeight: 1.7, color: T.text }}>Complimentary inner-band engraving <span aria-hidden="true" style={{ margin: "0 8px", color: T.gold }}>•</span> Bespoke stone sourcing</p>
             <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "16px 28px", marginTop: 34 }}>
               <Link to="/bespoke-design" className="v2-btn-ink v3-pill" style={{ padding: "16px 28px", background: T.ink, color: T.cream, fontSize: 12, letterSpacing: "0.14em", textTransform: "uppercase", borderRadius: 999 }}>Explore bespoke bridal</Link>
-              <Link to="/book-appointment" className="v2-textlink" style={{ color: T.text, paddingTop: 5 }}>Book a ring consultation →</Link>
+              <Link to="/contact?subject=bespoke#enquiry" className="v2-textlink" style={{ color: T.text, paddingTop: 5 }}>Book a ring consultation →</Link>
             </div>
           </div>
         </div>
@@ -559,9 +635,9 @@ const MainContentV3 = (): JSX.Element => {
               <div style={{ fontFamily: FONT_DISPLAY, fontSize: "clamp(34px, 3.6vw, 52px)", lineHeight: 1, color: T.text }}>1895</div>
               <p style={{ margin: "14px 0 0 auto", maxWidth: "24ch", fontSize: 15, lineHeight: 1.65, color: T.text }}>J. A. de Silva Jewellers is founded.</p>
             </div>
-            <figure className="v2-reveal" style={{ margin: 0, padding: 10, background: T.cream, boxShadow: `0 0 0 1px ${T.ruleStrong}` }}>
-              <div className="v2-reveal v2-rv-mask v2-reveal-d1" style={{ position: "relative", aspectRatio: "4 / 5", overflow: "hidden", background: T.sand }}>
-                <img src="/images/desilva-shopfront-960.jpg" width={960} height={1086} alt="The original J. A. de Silva Jewellers shopfront" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "center top" }} />
+            <figure className="v2-reveal" style={{ margin: 0, padding: 10, background: T.cream, borderRadius: 12, boxShadow: `0 0 0 1px ${T.ruleStrong}` }}>
+              <div className="v2-reveal v2-rv-mask v2-reveal-d1" style={{ position: "relative", aspectRatio: "1 / 1", overflow: "hidden", borderRadius: 8, background: T.sand }}>
+                <img src="/images/home-v3/heritage.jpg" width={554} height={554} alt="Archive photograph from the de Silva family's history" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
               </div>
             </figure>
             <div className="v2-reveal v2-rv-right v2-reveal-d2 v2-heritage-b" style={{ textAlign: "left" }}>
@@ -576,69 +652,28 @@ const MainContentV3 = (): JSX.Element => {
         </div>
       </section>
 
-      {/* 7. SIGNATURE PIECES: four white cards, a finish row under each (photo, label and price follow it) */}
+      {/* 7. SIGNATURE PIECES: three pieces per category, one row each (rings, earrings, necklaces, bracelets) */}
       <section id="signature" style={{ padding: `${SP} ${pageX} 0` }}>
-        <div style={{ maxWidth: 1130, margin: "0 auto" }}>
+        <div style={{ maxWidth: 1180, margin: "0 auto" }}>
           <div className="v2-stagger v2-sechead" style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 32 }}>
             <div>
               <div className="v2-eyebrow" style={{ ...eyebrow, marginBottom: 14 }}>From our Beeston workshop</div>
-              <h2 style={{ ...h2Style, fontSize: "clamp(26px, 2.6vw, 38px)" }}>Signature Pieces</h2>
+              <h2 style={{ ...h2Style, fontSize: "clamp(28px, 2.8vw, 42px)" }}>Signature Pieces</h2>
             </div>
-            <p style={{ maxWidth: "40ch", margin: 0, fontSize: 14.5, lineHeight: 1.6, color: T.text }}>Choose a metal under each piece to see it, and its price, in that finish.</p>
+            <p style={{ maxWidth: "40ch", margin: 0, fontSize: 15.5, lineHeight: 1.6, color: T.text }}>Choose a metal under each piece to see it, and its price, in that finish.</p>
           </div>
-          <div className="v3-siggrid" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "clamp(14px, 1.5vw, 22px)", marginTop: 40 }}>
-            {(signature.length ? signature : Array.from({ length: 4 })).map((p: any, i) => {
-              if (!p) return <div key={i} style={{ aspectRatio: "3 / 4.4", background: "#FFFFFF", border: `1px solid ${T.rule}`, borderRadius: 10 }} />;
-              const f: Finish = p.finishes[Math.min(finish[p.id] || 0, p.finishes.length - 1)];
-              const add = () => {
-                addToCart({
-                  id: p.id, slug: p.slug, name: p.name, price: f.price, metal: f.variantId ? f.label.replace(/\b\w/g, c => c.toUpperCase()).replace(/Ct\b/g, "ct") : f.metal, image: f.image ? getMediaUrl(f.image) : "",
-                  type: "jewelry", productUrl: p.href, category: p.category, liveStock: p.liveStock,
-                  ...(f.variantId ? { variant_id: f.variantId } : {}), selectedOptions: { metal: f.metal },
-                } as any);
-                setAdded(p.id); window.setTimeout(() => setAdded(a => (a === p.id ? null : a)), 2200);
-              };
-              return (
-                <div key={p.id} className={`v3-sigcard v2-reveal${i ? ` v2-reveal-d${Math.min(i, 3)}` : ""}`} style={{ display: "flex", flexDirection: "column", background: "#FFFFFF", border: `1px solid ${T.rule}`, borderRadius: 10, padding: "clamp(12px, 1.2vw, 18px)" }}>
-                  <div style={{ position: "relative", aspectRatio: "1 / 1", background: "#FFFFFF", border: `1px solid ${T.rule}`, borderRadius: 8, overflow: "hidden" }}>
-                    <Link to={p.href} aria-label={p.name} style={{ position: "absolute", inset: 0 }}>
-                      {f.image && <img src={getMediaUrl(f.image)} alt={`${p.name}${f.label ? `, ${f.label.toLowerCase()}` : ""}`} loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: "8%" }} />}
-                    </Link>
-                    {p.quick
-                      ? <button type="button" className="v3-quick" onClick={add} style={{ position: "absolute", right: 10, bottom: 10 }}>{added === p.id ? "Added ✓" : "+ Quick add"}</button>
-                      : <Link to={p.href} className="v3-quick" style={{ position: "absolute", right: 10, bottom: 10 }}>{p.from ? "Choose your diamond" : "Choose options"}</Link>}
-                  </div>
-                  <Link to={p.href} style={{ display: "block", color: T.text, marginTop: 16 }}>
-                    <div className="v3-signame" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-                      <span style={{ fontFamily: FONT_DISPLAY, fontSize: "clamp(19px, 1.6vw, 23px)", lineHeight: 1.2 }}>{p.name}</span>
-                      <span style={{ flex: "none", fontSize: 14, fontWeight: 500 }}>{p.from ? "From " : ""}{roundPrice(f.price)}</span>
-                    </div>
-                    <div style={{ marginTop: 6, fontSize: 13, lineHeight: 1.5, color: T.textMuted }}>{p.line}</div>
-                  </Link>
-                  <div style={{ marginTop: "auto", paddingTop: 16 }}>
-                    <div className="v3-sigfinish" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, paddingTop: 12, borderTop: `1px solid ${T.rule}` }}>
-                      <span style={{ fontSize: 10.5, letterSpacing: "0.12em", textTransform: "uppercase", whiteSpace: "nowrap", color: T.text }}>{f.label}</span>
-                      {p.finishes.length > 1 && (
-                        <div role="group" aria-label={`${p.name}: finish`} style={{ display: "flex", gap: 2, marginRight: -8 }}>
-                          {p.finishes.map((x: Finish, n: number) => {
-                            const on = n === (finish[p.id] || 0);
-                            return (
-                              <button key={n} type="button" title={x.label} aria-label={x.label} aria-pressed={on} onClick={() => setFinish(c => ({ ...c, [p.id]: n }))}
-                                style={{ minWidth: 30, height: 30, padding: 0, border: 0, background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                {x.chip
-                                  ? <span style={{ padding: "3px 7px", fontSize: 10.5, letterSpacing: "0.06em", borderRadius: 999, border: `1px solid ${on ? T.text : T.line}`, color: T.text }}>{x.chip}</span>
-                                  : <span style={{ width: 16, height: 16, borderRadius: "50%", background: x.swatch, boxShadow: on ? `0 0 0 2px #FFFFFF, 0 0 0 3px ${T.text}` : "inset 0 0 0 1px rgba(0,0,0,0.14)" }} />}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          {SIGNATURE_GROUPS.map(g => (
+            <div key={g.key} className="v3-siggroup" style={{ marginTop: "clamp(40px, 4.5vw, 64px)" }}>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 16, paddingBottom: 14, marginBottom: 22, borderBottom: `1px solid ${T.line}` }}>
+                <h3 style={{ margin: 0, fontFamily: FONT_DISPLAY, fontWeight: 400, fontSize: "clamp(24px, 2.2vw, 32px)", lineHeight: 1.1, color: T.text }}>{g.label}</h3>
+                <Link to={g.all} className="v2-textlink" style={{ color: T.text }}>View all {g.label.toLowerCase()} →</Link>
+              </div>
+              <div className="v3-siggrid" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "clamp(16px, 1.8vw, 28px)" }}>
+                {(signature[g.key] && signature[g.key].length ? signature[g.key] : Array.from({ length: g.items.length })).map((p: any, i) =>
+                  p ? sigCard(p, i) : <div key={i} style={{ aspectRatio: "3 / 4.2", background: "#FFFFFF", border: `1px solid ${T.rule}`, borderRadius: 12 }} />)}
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 

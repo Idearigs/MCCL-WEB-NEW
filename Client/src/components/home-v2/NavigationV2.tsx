@@ -511,9 +511,10 @@ const NavigationV2 = ({ solid: forceSolid = false, layout = "classic" }: { solid
   const solid = forceSolid || scrolled || !!menu;
   // The translucent + blurred chrome only makes sense over the homepage hero video.
   // On forced-solid pages (listing / product) use a fully opaque header with no blur.
-  const blur = forceSolid ? "none" : "blur(14px)";
-  const headerBg = forceSolid ? T.paper : (solid ? "rgba(248,246,240,0.92)" : "rgba(28,26,23,0.12)");
-  const headerBorder = solid ? T.rule : "rgba(248,246,240,0.22)";
+  // The centred layout (new homepage preview) is fully transparent over the banner and turns solid white on scroll.
+  const blur = forceSolid || centred ? "none" : "blur(14px)";
+  const headerBg = centred ? (solid ? "#FFFFFF" : "transparent") : forceSolid ? T.paper : (solid ? "rgba(248,246,240,0.92)" : "rgba(28,26,23,0.12)");
+  const headerBorder = solid ? T.rule : (centred ? "rgba(255,255,255,0.2)" : "rgba(248,246,240,0.22)");
   const navColor = solid ? T.heading : "#FFFFFF";
   const utilColor = solid ? T.muted : "rgba(255,255,255,0.78)";
   // Count bubble on the wish list and bag icons: dark on the solid bar, light over the hero.
@@ -608,7 +609,7 @@ const NavigationV2 = ({ solid: forceSolid = false, layout = "classic" }: { solid
             Transparent over the homepage hero (forceSolid false, not yet scrolled),
             solid dark once scrolled or on any forced-solid page. */}
         {centred ? (
-          <div className="v2nav-utilbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, padding: "0 clamp(20px, 3vw, 52px)", minHeight: 34, background: T.sand, borderBottom: `1px solid ${T.rule}`, fontSize: 12, letterSpacing: "0.08em", color: T.text }}>
+          <div className="v2nav-utilbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, padding: "0 clamp(20px, 3vw, 52px)", minHeight: 30, background: solid ? "#FFFFFF" : "transparent", borderBottom: `1px solid ${solid ? T.rule : "rgba(255,255,255,0.2)"}`, fontSize: 12.5, letterSpacing: "0.08em", color: solid ? T.text : "rgba(255,255,255,0.9)", transition: "background 0.35s ease, color 0.35s ease, border-color 0.35s ease" }}>
             <Link to="/contact" className="v2nav-utillink">Contact us</Link>
             <Link to="/book-appointment" className="v2nav-utillink">Book an appointment</Link>
           </div>
@@ -630,11 +631,11 @@ const NavigationV2 = ({ solid: forceSolid = false, layout = "classic" }: { solid
           {/* Desktop, centred layout: logo row (icons on the right), then the links on their own row */}
           {centred && (
             <div className="hidden xl:block">
-              <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", padding: "18px clamp(24px, 3vw, 52px) 16px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", padding: "9px clamp(24px, 3vw, 52px) 7px" }}>
                 <div />
                 <Link to="/" onMouseEnter={() => setMenu(null)} onFocus={() => setMenu(null)} style={{ display: "block", lineHeight: 1, textAlign: "center" }}>
-                  <div style={{ fontFamily: FONT_LOGO, fontSize: 30, letterSpacing: "0.16em", paddingLeft: "0.16em", color: navColor }}>McCulloch</div>
-                  <div style={{ fontSize: 10, letterSpacing: "0.4em", paddingLeft: "0.4em", textTransform: "uppercase", color: T.gold, marginTop: 7 }}>Fine jewellery</div>
+                  <div style={{ fontFamily: FONT_LOGO, fontSize: 25, fontWeight: 600, letterSpacing: "0.14em", paddingLeft: "0.14em", color: navColor, transition: "color 0.35s ease" }}>McCulloch</div>
+                  <div style={{ fontSize: 10, letterSpacing: "0.42em", paddingLeft: "0.42em", textTransform: "uppercase", color: solid ? T.gold : "rgba(255,255,255,0.85)", marginTop: 4, transition: "color 0.35s ease" }}>Fine jewellery</div>
                 </Link>
                 <div onFocus={() => setMenu(null)} style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 4, whiteSpace: "nowrap", fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", color: navColor, marginRight: -12, transition: "color 0.35s ease" }}>
                   <button className="v2nav-util v2nav-tap v2nav-icon" onMouseEnter={() => setMenu(null)} onClick={() => setSearchOpen(true)} aria-label="Search" title="Search"><SearchIcon size={19} strokeWidth={1.6} /></button>
@@ -645,10 +646,10 @@ const NavigationV2 = ({ solid: forceSolid = false, layout = "classic" }: { solid
                   <button className="v2nav-util v2nav-tap v2nav-icon" onClick={openCart} aria-label={`Bag, ${getCartCount()} item${getCartCount() === 1 ? "" : "s"}`} title="Bag"><BagIcon size={19} strokeWidth={1.6} />{navBadge(getCartCount())}</button>
                 </div>
               </div>
-              <nav aria-label="Main" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "clamp(18px, 2.2vw, 38px)", padding: "11px clamp(24px, 3vw, 52px) 12px", borderTop: `1px solid ${T.rule}`, whiteSpace: "nowrap", fontSize: 12, letterSpacing: "0.14em", textTransform: "uppercase", color: navColor }}>
+              <nav aria-label="Main" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "clamp(18px, 2.2vw, 38px)", padding: "4px clamp(24px, 3vw, 52px) 5px", whiteSpace: "nowrap", fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: navColor, transition: "color 0.35s ease" }}>
                 {items.map(item => (
                   <React.Fragment key={item.key}>
-                    {item.key === "bespoke" && <span aria-hidden="true" style={{ width: 1, height: 16, background: T.line }} />}
+                    {item.key === "bespoke" && <span aria-hidden="true" style={{ width: 1, height: 14, background: solid ? T.line : "rgba(255,255,255,0.45)" }} />}
                     <Link id={`v2nav-top-${item.key}`} to={item.to} reloadDocument={item.to.startsWith("/blog")} className="v2nav-item"
                       onMouseEnter={() => setMenu(item.hasMenu ? item.key : null)}
                       onFocus={() => setMenu(item.hasMenu ? item.key : null)}

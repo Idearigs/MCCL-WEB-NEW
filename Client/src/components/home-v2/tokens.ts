@@ -36,10 +36,12 @@ export const T = {
 } as const;
 
 // Headings: Marcellus. Text, labels and buttons: Instrument Sans. Two fonts only.
-export const FONT_DISPLAY = "'Marcellus', Georgia, serif";
+// Each font reads a CSS variable first, so one page can restyle the shared components without
+// touching the rest of the site (the /new-home preview sets them; unset, these are the live fonts).
+export const FONT_DISPLAY = "var(--v2-font-display, 'Marcellus', Georgia, serif)";
 // The "McCulloch" wordmark keeps its own lettering; it is the logo, not a heading.
-export const FONT_LOGO = "'Italiana', 'Marcellus', serif";
-export const FONT_BODY = "'Instrument Sans', system-ui, sans-serif";
+export const FONT_LOGO = "var(--v2-font-logo, 'Italiana', 'Marcellus', serif)";
+export const FONT_BODY = "var(--v2-font-body, 'Instrument Sans', system-ui, sans-serif)";
 
 // Section rhythm (vertical spacing between major sections)
 export const SP = '120px';
