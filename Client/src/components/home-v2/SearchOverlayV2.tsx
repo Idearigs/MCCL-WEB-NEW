@@ -116,10 +116,16 @@ const groupOf = (p: any): string => {
   return "Jewellery";
 };
 
+// Categories whose product pages live at /<category slug>/<product slug>. This is the canonical
+// URL the sitemap and canonical tags use (productPath in Client/seo/server.mjs), so search must
+// link there too: a /jewellery/<slug> link is a duplicate URL competing with the canonical one.
+const CANONICAL_PREFIX = new Set(["engagement-rings", "rings", "earrings", "necklaces", "bracelets"]);
+
 // Route a search hit to the correct (V2) product page for its category, not the legacy
 // /product/:slug page. Rings/jewellery use ProductDetailV2; wedding + watches have their own.
-const routeForGroup = (group: string, slug: string): string => {
+const routeFor = (group: string, slug: string, categorySlug: string): string => {
   if (!slug) return "#";
+  if (CANONICAL_PREFIX.has(categorySlug)) return `/${categorySlug}/${slug}`;
   if (group === "Engagement rings") return `/engagement-rings/${slug}`;
   if (group === "Wedding rings") return `/wedding-rings/${slug}`;
   if (group === "Watches") return `/watches/${slug}`;
@@ -174,7 +180,7 @@ const SearchOverlayV2: React.FC<SearchOverlayV2Props> = ({ isOpen, onClose, isMo
               spec,
               price: priceNum != null ? Number(priceNum) : undefined,
               image: p.image?.url || images[0]?.url || p.featured_image,
-              to: routeForGroup(group, p.slug),
+              to: routeFor(group, p.slug, String(p.category?.slug || "").toLowerCase()),
               slug: String(p.slug || ""),
               group,
               images,

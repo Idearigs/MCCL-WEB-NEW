@@ -336,6 +336,9 @@ async function resolve(pathname) {
     const prod = r?.data?.product || r?.data;
     if (!prod?.name) return page({ title: BRAND, desc: DEFAULT_DESC });
     const canonical = productPath(prod, prefix);
+    // One URL per product: the wrong category prefix (/jewellery/<bracelet>, as the site search
+    // used to link) or the id in place of the slug 301s to the canonical URL the sitemap lists.
+    if (`/${prefix}/${decodeURIComponent(rawId)}` !== canonical) return { status: 301, redirect: encodeURI(canonical), keepQuery: true };
     const catSlug = canonical.split('/')[1];
     // Engagement designs are named ("Rosalind"); say what they are.
     const label = catSlug === 'engagement-rings' && !/ring/i.test(prod.name) ? engagementLabel(prod) : prod.name;
@@ -847,7 +850,11 @@ async function legacyTarget(rawPath) {
     p = p.slice(loc[0].length) || '/';
     const alias = await productAlias(p);                  // /en-us/products/<live product> → its page
     if (alias) return alias;
-    if (!/^\/products?\//.test(p) && (await resolve(p)).status === 200) return p; // /en-us/watches → /watches
+    if (!/^\/products?\//.test(p)) {
+      const r = await resolve(p);
+      if (r.status === 200) return p; // /en-us/watches → /watches
+      if (r.redirect) return r.redirect; // /en-us/jewellery/<bracelet> → its canonical URL in one hop
+    }
   }
   const seg = p.split('/').filter(Boolean);
   if (seg.length === 0) return '/';
@@ -924,7 +931,7 @@ const server = http.createServer(async (req, res) => {
     // A live watch collection page (/collections/<watch collection>) while watches are off.
     if (!WATCHES_ENABLED && head.status === 200 && /^\/collections\//i.test(url.pathname)) return toHome();
     if (head.redirect && !WATCHES_ENABLED && WATCH_PAGE.test(head.redirect)) return toHome();
-    if (head.redirect) return redirect(head.redirect);
+    if (head.redirect) return redirect(head.keepQuery ? head.redirect + url.search : head.redirect);
     if (head.status === 404) {
       const to = await legacyTarget(url.pathname);
       if (to === GONE) return send(410, 'text/html; charset=utf-8', renderHead({ status: 410, title: 'Page removed', desc: DEFAULT_DESC, image: DEFAULT_IMAGE, robots: 'noindex', ld: [] }, NOT_FOUND_BODY));
