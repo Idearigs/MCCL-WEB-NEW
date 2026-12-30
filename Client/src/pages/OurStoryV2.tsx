@@ -344,7 +344,7 @@ const OurStoryV2 = (): JSX.Element => {
               </div>
             </div>
             <div className="os-actions" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "14px 30px", marginTop: 28 }}>
-              <Link to="/contact" className="os-btn">Book an appointment</Link>
+              <Link to="/book-appointment#book" className="os-btn">Book an appointment</Link>
               <Link to="/bespoke-design" className="os-textlink">Start a commission</Link>
             </div>
           </div>

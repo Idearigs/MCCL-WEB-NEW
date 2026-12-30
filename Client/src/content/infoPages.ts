@@ -1322,7 +1322,7 @@ export const INFO_PAGES: Record<string, InfoPage> = {
       {
         "heading": "How to Book",
         "paras": [
-          "To arrange an appointment, please contact us by telephone, mobile or email. Our team will be happy to arrange a convenient date and time for your visit. Walk-in customers are always welcome; however, appointments are recommended for bespoke consultations and valuations."
+          "To arrange an appointment, use the form above, or contact us by telephone, mobile or email. Our team will be happy to arrange a convenient date and time for your visit. Walk-in customers are always welcome; however, appointments are recommended for bespoke consultations and valuations."
         ],
         "bullets": []
       },
@@ -1338,7 +1338,8 @@ export const INFO_PAGES: Record<string, InfoPage> = {
       {
         "heading": "Opening Hours",
         "paras": [
-          "Monday – Saturday: 9:30 am – 5:00 pm Sunday: Closed"
+          "Monday – Saturday: 9:30 am – 5:00 pm",
+          "Sunday: Closed"
         ],
         "bullets": []
       }

@@ -143,7 +143,7 @@ const SeasonalOfferV2 = (): JSX.Element | null => {
         /* Admin-managed offer: straight to the CTAs (no seasonal terms / code) */
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
           <Link to={S.primaryHref} onClick={close} style={{ flex: 1, textAlign: "center", padding: "15px 20px", background: T.ink, color: T.paper, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{S.primaryLabel}</Link>
-          <Link to="/book-appointment" onClick={close} style={{ flex: 1, textAlign: "center", padding: "15px 20px", border: `1px solid ${T.ink}`, color: T.text, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", whiteSpace: "nowrap" }}>Book an appointment</Link>
+          <Link to="/book-appointment#book" onClick={close} style={{ flex: 1, textAlign: "center", padding: "15px 20px", border: `1px solid ${T.ink}`, color: T.text, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", whiteSpace: "nowrap" }}>Book an appointment</Link>
         </div>
       ) : (
         <>
@@ -186,7 +186,7 @@ const SeasonalOfferV2 = (): JSX.Element | null => {
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
         <Link to={SEASON.primaryHref} onClick={close} style={{ flex: 1, textAlign: "center", padding: "14px 20px", background: T.ink, color: T.paper, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{SEASON.primaryLabel}</Link>
-        <Link to="/book-appointment" onClick={close} style={{ flex: 1, textAlign: "center", padding: "14px 20px", border: `1px solid ${T.ink}`, color: T.text, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", whiteSpace: "nowrap" }}>Book an appointment</Link>
+        <Link to="/book-appointment#book" onClick={close} style={{ flex: 1, textAlign: "center", padding: "14px 20px", border: `1px solid ${T.ink}`, color: T.text, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", whiteSpace: "nowrap" }}>Book an appointment</Link>
       </div>
       <button type="button" onClick={close} style={{ background: "transparent", border: 0, cursor: "pointer", fontFamily: FONT_BODY, fontSize: 13, color: T.muted, padding: 0 }}>Keep looking</button>
     </>

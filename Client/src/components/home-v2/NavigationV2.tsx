@@ -443,7 +443,7 @@ const NavigationV2 = ({ solid: forceSolid = false, layout = "classic" }: { solid
             links: [
               { label: "Shop as a pair", to: "/wedding" },
               { label: "Ring size guide", to: "/ring-size-guide" },
-              { label: "Book an appointment", to: "/book-appointment" },
+              { label: "Book an appointment", to: "/book-appointment#book" },
               { label: "Bespoke wedding rings", to: "/bespoke-design" },
             ],
             shopAll: { label: "Explore wedding", to: "/wedding" },
@@ -611,7 +611,7 @@ const NavigationV2 = ({ solid: forceSolid = false, layout = "classic" }: { solid
         {centred ? (
           <div className="v2nav-utilbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, padding: "0 clamp(20px, 3vw, 52px)", minHeight: 30, background: solid ? "#FFFFFF" : "transparent", borderBottom: `1px solid ${solid ? T.rule : "rgba(255,255,255,0.2)"}`, fontSize: 12.5, letterSpacing: "0.08em", color: solid ? T.text : "rgba(255,255,255,0.9)", transition: "background 0.35s ease, color 0.35s ease, border-color 0.35s ease" }}>
             <Link to="/contact" className="v2nav-utillink">Contact us</Link>
-            <Link to="/book-appointment" className="v2nav-utillink">Book an appointment</Link>
+            <Link to="/book-appointment#book" className="v2nav-utillink">Book an appointment</Link>
           </div>
         ) : (
           <TrustBarV2 solid={forceSolid || scrolled} hidden={!forceSolid && pastHero} />
@@ -766,7 +766,7 @@ const NavigationV2 = ({ solid: forceSolid = false, layout = "classic" }: { solid
 
             {/* Action block */}
             <div style={{ marginTop: 24, animation: "v2itemIn 0.4s cubic-bezier(0.22,1,0.36,1) both", animationDelay: "0.28s" }}>
-              <Link to="/contact" onClick={() => setMobileOpen(false)} style={{ display: "block", textAlign: "center", padding: "15px 0", background: T.ink, color: T.paper, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase" }}>Book an appointment</Link>
+              <Link to="/book-appointment#book" onClick={() => setMobileOpen(false)} style={{ display: "block", textAlign: "center", padding: "15px 0", background: T.ink, color: T.paper, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase" }}>Book an appointment</Link>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 10 }}>
                 <button onClick={() => { setMobileOpen(false); setSearchOpen(true); }} style={{ padding: "13px 0", background: "transparent", border: `1px solid ${T.ink}`, cursor: "pointer", fontFamily: FONT_BODY, fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: T.ink }}>Search</button>
                 <button onClick={() => { setMobileOpen(false); openWishlist(); }} style={{ padding: "13px 0", background: "transparent", border: `1px solid ${T.ink}`, cursor: "pointer", fontFamily: FONT_BODY, fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: T.ink }}>Wish list{favoritesCount > 0 ? ` (${favoritesCount})` : ""}</button>

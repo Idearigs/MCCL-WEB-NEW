@@ -246,7 +246,7 @@ const CartV2 = (): JSX.Element => {
                   <div style={{ fontSize: 11.5, letterSpacing: "0.2em", textTransform: "uppercase", color: T.text }}>Need a hand?</div>
                   <p>Speak to our Beeston workshop about sizing, timelines or a bespoke alternative.</p>
                   <a href="tel:01159257552" className="bag-tel">0115 925 7552</a>
-                  <div style={{ marginTop: 14 }}><Link to="/contact" className="bag-link">Book an appointment</Link></div>
+                  <div style={{ marginTop: 14 }}><Link to="/book-appointment#book" className="bag-link">Book an appointment</Link></div>
                 </div>
               </aside>
             </div>

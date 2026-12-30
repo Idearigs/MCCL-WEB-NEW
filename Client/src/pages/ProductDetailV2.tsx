@@ -2046,7 +2046,7 @@ const ProductDetail = () => {
             )}
             <div className="pd-actions">
               <button type="button" onClick={handleAddToCart} disabled={isLoading} className="pd-btn pd-add" data-addbag>{isLoading ? 'Adding…' : 'Add to bag'}</button>
-              <Link to={isStock ? "/visit-us" : "/book-appointment"} className="pd-btn2">{isStock ? 'See it in the showroom' : 'Book an appointment'}</Link>
+              <Link to={isStock ? "/visit-us" : "/book-appointment#book"} className="pd-btn2">{isStock ? 'See it in the showroom' : 'Book an appointment'}</Link>
             </div>
             <p className="pd-note">
               {productData.is_live_stock ? 'In stock, usually dispatched within 2 to 3 working days.' : 'Made to order in our own workshop, up to 6 weeks.'} Free insured UK delivery.{isStock && !isEarring ? ' 30-day returns.' : ''}
@@ -2184,7 +2184,7 @@ const ProductDetail = () => {
             ))}
           </div>
           <div className="pd-promise-acts">
-            <Link to="/book-appointment" className="pd-link">Book a private consultation</Link>
+            <Link to="/book-appointment#book" className="pd-link">Book a private consultation</Link>
             <a href="tel:01159257552" className="pd-link">Order by phone</a>
           </div>
         </div>

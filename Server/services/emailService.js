@@ -730,27 +730,61 @@ const sendViewingDeclinedEmail = async ({ email, fullName, code }) => sendViewin
 });
 
 // ── Contact-page enquiries ──────────────────────────────────────────────────
-const CONTACT_EMAIL = process.env.CONTACT_EMAIL || SUPPORT_EMAIL;
+// The owner's inbox. Deliberately not SUPPORT_EMAIL: on the live server that is still set to
+// the old buymediamonds.co.uk mailbox, which the shop does not read.
+const CONTACT_EMAIL = process.env.CONTACT_EMAIL || 'has@mccullochjewellers.co.uk';
+
+// "2027-01-08", "11:00" -> "Friday 8 January 2027 at 11:00 am"
+const formatAppointment = ({ date, time }) => {
+  const d = new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const [h, m] = String(time).split(':').map(Number);
+  return `${d.replace(',', '')} at ${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+};
 
 /** Shop: a customer sent the contact form. Reply goes straight to the customer. */
-const sendContactEnquiryEmail = async ({ name, email, phone, subject, message, newsletter }) => {
+const sendContactEnquiryEmail = async ({ name, email, phone, subject, message, newsletter, appointment }) => {
   const row = (k, v) => `<tr><td style="padding:8px 0; color:#9a8a70; font-size:12px; letter-spacing:1px; text-transform:uppercase; width:120px; vertical-align:top;">${k}</td><td style="padding:8px 0; color:#1a1a1a; font-size:14.5px;">${esc(v) || '—'}</td></tr>`;
   const when = new Date().toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const slot = appointment ? formatAppointment(appointment) : '';
   const transporter = createTransporter();
   const result = await transporter.sendMail({
     from: `"${FROM_NAME}" <${FROM_ADDRESS}>`,
     to: CONTACT_EMAIL,
     replyTo: `"${String(name).replace(/["\r\n]/g, '')}" <${email}>`,
-    subject: `Website enquiry (${subject}) – ${name}`,
-    html: viewingEmailShell('Website enquiry', 'Website enquiry', esc(subject), `
+    subject: appointment ? `Appointment request – ${name} – ${slot}` : `Website enquiry (${subject}) – ${name}`,
+    html: viewingEmailShell(appointment ? 'Appointment request' : 'Website enquiry', appointment ? 'Appointment request' : 'Website enquiry', esc(appointment ? slot : subject), `
       <table width="100%" cellpadding="0" cellspacing="0">
-        ${row('Name', name)}${row('Email', email)}${row('Phone', phone)}${row('Subject', subject)}${row('Received', when)}${row('Newsletter', newsletter ? 'Yes, keep them posted' : 'No')}
+        ${appointment ? row('Requested', slot) + row('For', appointment.service) : ''}${row('Name', name)}${row('Email', email)}${row('Phone', phone)}${appointment ? '' : row('Subject', subject)}${row('Received', when)}${row('Newsletter', newsletter ? 'Yes, keep them posted' : 'No')}
       </table>
-      <div style="margin:22px 0 0; padding:18px 20px; background:#f9f6f1; border-radius:4px; color:#1a1a1a; font-size:14.5px; line-height:1.7; white-space:pre-wrap;">${esc(message)}</div>
-      <p style="margin:18px 0 0; color:#6b7280; font-size:13px;">Reply to this email to answer ${esc(name)} directly.</p>`),
-    text: `Website enquiry (${subject})\n\nName: ${name}\nEmail: ${email}\nPhone: ${phone || '-'}\nReceived: ${when}\nNewsletter: ${newsletter ? 'yes' : 'no'}\n\n${message}`,
+      ${message ? `<div style="margin:22px 0 0; padding:18px 20px; background:#f9f6f1; border-radius:4px; color:#1a1a1a; font-size:14.5px; line-height:1.7; white-space:pre-wrap;">${esc(message)}</div>` : ''}
+      <p style="margin:18px 0 0; color:#6b7280; font-size:13px;">${appointment ? `The time is not booked until you confirm it. Reply to this email or call ${esc(name)} on ${esc(phone)} to confirm or offer another time.` : `Reply to this email to answer ${esc(name)} directly.`}</p>`),
+    text: appointment
+      ? `Appointment request\n\nRequested: ${slot}\nFor: ${appointment.service}\nName: ${name}\nEmail: ${email}\nPhone: ${phone}\nReceived: ${when}\n\n${message || '(no notes)'}\n\nNot booked until you confirm it with the customer.`
+      : `Website enquiry (${subject})\n\nName: ${name}\nEmail: ${email}\nPhone: ${phone || '-'}\nReceived: ${when}\nNewsletter: ${newsletter ? 'yes' : 'no'}\n\n${message}`,
   });
-  logger.info(`Contact enquiry from ${email} sent to ${CONTACT_EMAIL}`);
+  logger.info(`${appointment ? 'Appointment request' : 'Contact enquiry'} from ${email} sent to ${CONTACT_EMAIL}`);
+  return result;
+};
+
+/** Customer: we have your appointment request (not yet a confirmed booking). */
+const sendAppointmentAckEmail = async ({ name, email, appointment }) => {
+  const slot = formatAppointment(appointment);
+  const first = String(name).trim().split(/\s+/)[0];
+  const transporter = createTransporter();
+  const result = await transporter.sendMail({
+    from: `"${FROM_NAME}" <${FROM_ADDRESS}>`,
+    to: email,
+    replyTo: CONTACT_EMAIL,
+    subject: 'We have your appointment request – Andrew McCulloch Jewellers',
+    html: viewingEmailShell('Appointment request', 'Appointment request', `Thank you, ${esc(first)}.`, `
+      <p style="margin:0 0 16px; color:#4b5563;">We have received your request for:</p>
+      <p style="margin:0 0 6px; color:#1a1a1a; font-size:17px;">${esc(slot)}</p>
+      <p style="margin:0 0 20px; color:#6b7280;">${esc(appointment.service)}</p>
+      <p style="margin:0 0 16px; color:#4b5563;">This is not yet a confirmed booking. We will contact you within one working day to confirm the time, or to suggest another if it is taken.</p>
+      <p style="margin:0; color:#4b5563;">Andrew McCulloch Jewellers, 7 The Square, Beeston, Nottingham NG9 2JG<br />0115 925 7552 · <a href="mailto:${CONTACT_EMAIL}" style="color:#C9A96E; text-decoration:none;">${CONTACT_EMAIL}</a></p>`),
+    text: `Thank you, ${first}.\n\nWe have received your appointment request for ${slot} (${appointment.service}).\nThis is not yet a confirmed booking. We will contact you within one working day to confirm the time, or to suggest another.\n\nAndrew McCulloch Jewellers, 7 The Square, Beeston, Nottingham NG9 2JG\n0115 925 7552 · ${CONTACT_EMAIL}`,
+  });
+  logger.info(`Appointment acknowledgement sent to ${email}`);
   return result;
 };
 
@@ -824,7 +858,7 @@ const sendChatReplyEmail = async ({ to, name, replyText, chatId, resumeKey }) =>
 module.exports = {
   sendChatReplyEmail,
   sendEmailVerificationEmail,
-  sendContactEnquiryEmail, sendNewsletterSignupEmail,
+  sendContactEnquiryEmail, sendAppointmentAckEmail, sendNewsletterSignupEmail,
   sendOrderConfirmationEmail, sendOwnerOrderNotificationEmail, sendOrderStatusUpdateEmail, sendWelcomeEmail,
   sendViewingRequestReceivedEmail, sendViewingRequestOwnerEmail, sendViewingApprovedEmail, sendViewingDeclinedEmail,
 };

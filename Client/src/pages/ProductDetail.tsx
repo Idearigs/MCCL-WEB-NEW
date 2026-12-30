@@ -2067,7 +2067,7 @@ const ProductDetail = () => {
 
             {/* Contact Options */}
             <div className="grid grid-cols-3 gap-4 2xl:gap-6 pt-5 2xl:pt-7 border-t border-gray-200">
-              <div className="text-center group cursor-pointer">
+              <Link to="/book-appointment#book" className="block text-center group cursor-pointer">
                 <div className="w-14 h-14 2xl:w-16 2xl:h-16 bg-gradient-to-br from-amber-50 to-orange-50 rounded-full flex items-center justify-center mx-auto mb-3 transition-all duration-300 hover:shadow-md hover:scale-105 border border-amber-100">
                   <svg className="w-6 h-6 2xl:w-7 2xl:h-7 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="1.5">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -2079,7 +2079,7 @@ const ProductDetail = () => {
                 <div className="text-xs 2xl:text-sm font-futura-pt font-light text-gray-900 uppercase tracking-[0.15em] leading-tight">
                   Appointment
                 </div>
-              </div>
+              </Link>
 
               <div className="text-center group cursor-pointer">
                 <div className="w-14 h-14 2xl:w-16 2xl:h-16 bg-gradient-to-br from-amber-50 to-orange-50 rounded-full flex items-center justify-center mx-auto mb-3 transition-all duration-300 hover:shadow-md hover:scale-105 border border-amber-100">

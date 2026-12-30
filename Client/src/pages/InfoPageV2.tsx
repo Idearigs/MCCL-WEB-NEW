@@ -5,6 +5,7 @@ import FooterV2 from "../components/home-v2/FooterV2";
 import { T, FONT_DISPLAY, FONT_BODY } from "../components/home-v2/tokens";
 import { GROUND } from "../components/home-v2/listingShared";
 import { INFO_PAGES, FAQS } from "../content/infoPages";
+import BookingFormV2 from "../components/BookingFormV2";
 
 /**
  * InfoPageV2 — one reusable template for every informational / legal / guide page.
@@ -30,6 +31,18 @@ const KICKERS: Record<string, string> = {
 const PATHS: Record<string, string> = { guarantees: "/trust-guarantees" };
 const pathOf = (slug: string) => PATHS[slug] || `/${slug}`;
 const GROUP_TITLE: Record<string, string> = { Legal: "More legal pages", "Customer care": "More on customer care", "Visit us": "More on visiting us", Guide: "More guides", "Our company": "More about us" };
+
+// Phone numbers and email addresses in the copy become tap-to-call / tap-to-email links.
+const CONTACT_RE = /(\b0\d{3,4}[ ]?\d{3}[ ]?\d{3,4}\b|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g;
+const linkify = (text: string): React.ReactNode => {
+  const parts = text.split(CONTACT_RE);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) => {
+    if (i % 2 === 0) return part;
+    const href = part.includes("@") ? `mailto:${part}` : `tel:+44${part.replace(/\s/g, "").slice(1)}`;
+    return <a key={i} href={href} style={{ borderBottom: `1px solid ${T.ruleStrong}` }}>{part}</a>;
+  });
+};
 
 const anchor = (s: string, i: number) => `s${i}-` + s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 
@@ -322,9 +335,10 @@ const InfoPageV2 = ({ slug }: { slug: string }): JSX.Element => {
             return (
               <section key={s.id} id={s.id} className="ip-sec">
                 {s.heading && !repeatsTitle && <h2 className="ip-h2">{s.heading}</h2>}
-                {s.paras.map((p, j) => <p key={j} className="ip-p" style={repeatsTitle && j === 0 ? { fontSize: 18, lineHeight: 1.75 } : undefined}>{p}</p>)}
-                {s.bullets.length > 0 && <ul className="ip-ul">{s.bullets.map((b, j) => <li key={j}>{b}</li>)}</ul>}
+                {s.paras.map((p, j) => <p key={j} className="ip-p" style={repeatsTitle && j === 0 ? { fontSize: 18, lineHeight: 1.75 } : undefined}>{linkify(p)}</p>)}
+                {s.bullets.length > 0 && <ul className="ip-ul">{s.bullets.map((b, j) => <li key={j}>{linkify(b)}</li>)}</ul>}
                 {isShowroom && i === 0 && <div style={{ marginTop: 26 }}><ShowroomPanel /></div>}
+                {slug === "book-appointment" && i === 0 && <div style={{ marginTop: 26 }}><BookingFormV2 /></div>}
               </section>
             );
           })}

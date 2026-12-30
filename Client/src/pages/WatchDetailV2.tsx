@@ -428,7 +428,7 @@ const WatchDetailV2 = (): JSX.Element => {
 
           <div className="wp-actions">
             <button type="button" onClick={addBag} className="wp-btn wp-add" data-addbag>Add to bag</button>
-            <Link to="/book-appointment" className="wp-btn2">Reserve to view</Link>
+            <Link to="/book-appointment?service=watches#book" className="wp-btn2">Reserve to view</Link>
           </div>
           <p className="wp-note">
             {inStock ? "In stock, posted within 48 hours." : "To order. We will confirm the lead time with you."} Free insured UK delivery.

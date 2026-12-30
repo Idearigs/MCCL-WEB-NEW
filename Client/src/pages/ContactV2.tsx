@@ -258,7 +258,7 @@ const ContactV2 = (): JSX.Element => {
           <div className="ct-block">
             <div className="ct-eyebrow">Appointments</div>
             <p className="ct-p" style={{ margin: "12px 0 16px" }}>Discover the art of bespoke jewellery through a private consultation with our expert jeweller, tailored to your individual vision.</p>
-            <Link to="/book-appointment" className="ct-link">Book a private consultation</Link>
+            <Link to="/book-appointment#book" className="ct-link">Book a private consultation</Link>
           </div>
         </aside>
       </main>

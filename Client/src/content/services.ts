@@ -63,7 +63,7 @@ export const SERVICES: ServicesContent = {
         { "heading": "What to bring", "paras": ["Please bring the jewellery you would like us to assess, along with any relevant documentation such as previous valuations, diamond certificates or photographs."] }
       ],
       "subject": "bespoke",
-      "related": [["Bespoke jewellery", "/bespoke-design"], ["Sustainability", "/sustainability"], ["Book an appointment", "/book-appointment"]]
+      "related": [["Bespoke jewellery", "/bespoke-design"], ["Sustainability", "/sustainability"], ["Book an appointment", "/book-appointment#book"]]
     },
     {
       "slug": "jewellery-repairs",
@@ -101,7 +101,7 @@ export const SERVICES: ServicesContent = {
         { "heading": "What to bring", "paras": ["If possible, please bring any relevant documentation, such as previous valuations, diamond certificates, receipts or photographs of your jewellery."] }
       ],
       "subject": "valuations",
-      "related": [["Book an appointment", "/book-appointment"], ["Diamond guide", "/diamond-guide"], ["Hallmark guide", "/hallmark-guide"]]
+      "related": [["Book an appointment", "/book-appointment#book"], ["Diamond guide", "/diamond-guide"], ["Hallmark guide", "/hallmark-guide"]]
     },
     {
       "slug": "watch-repairs",

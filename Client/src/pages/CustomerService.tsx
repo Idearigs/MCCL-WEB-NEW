@@ -233,7 +233,7 @@ const CustomerService = (): JSX.Element => {
           </div>
           <span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "16px 30px" }}>
             <Link to="/contact" className="cs-btn">Contact us</Link>
-            <Link to="/book-appointment" className="cs-link">Book an appointment</Link>
+            <Link to="/book-appointment#book" className="cs-link">Book an appointment</Link>
           </span>
         </div>
       </section>

@@ -258,9 +258,9 @@ const AccountV2 = (): JSX.Element => {
       case "appointments":
         return (
           <div>
-            <PaneHead title="Appointments" right={<Link to="/contact" className="ac-link">Book one</Link>} />
+            <PaneHead title="Appointments" right={<Link to="/book-appointment#book" className="ac-link">Book one</Link>} />
             {appointments.length === 0 ? (
-              <EmptyPane head="No appointments booked." body="We book consultations, fittings and services. When you book one, it will show here with its notes." cta={{ label: "Book an appointment", to: "/contact" }} />
+              <EmptyPane head="No appointments booked." body="We book consultations, fittings and services. When you book one, it will show here with its notes." cta={{ label: "Book an appointment", to: "/book-appointment#book" }} />
             ) : (
               appointments.map((a) => {
                 const d = a.scheduledAt ? new Date(a.scheduledAt) : null;
@@ -309,7 +309,7 @@ const AccountV2 = (): JSX.Element => {
                           <div key={di} className="ac-doc"><span>{d.label}</span><span className="ac-muted" style={{ fontSize: 12.5 }}>{d.meta}</span></div>
                         )
                       ))}
-                      <Link to="/contact" className="ac-link" style={{ marginTop: 16 }}>Book a service</Link>
+                      <Link to="/book-appointment?service=repairs#book" className="ac-link" style={{ marginTop: 16 }}>Book a service</Link>
                     </div>
                   </div>
                 ))}

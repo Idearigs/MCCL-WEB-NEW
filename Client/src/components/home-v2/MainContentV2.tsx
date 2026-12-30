@@ -589,7 +589,7 @@ const MainContentV2 = (): JSX.Element => {
             <p style={{ maxWidth: "40ch", margin: 0, fontSize: 16, lineHeight: 1.7, color: T.text }}>Appointments are free and take about an hour. Walk-ins welcome whenever we are open.</p>
             <p style={{ margin: "26px 0 0", fontSize: 15.5, lineHeight: 1.8, color: T.text }}>7 The Square, Beeston, Nottingham NG9 2JG<br />Monday to Saturday, 9:30 am to 5:00 pm</p>
             <div className="v2-visitlinks" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "18px clamp(20px, 2.4vw, 34px)", marginTop: 34 }}>
-              <Link to="/contact" className="v2-btn-ink v2-fullcta" style={{ padding: "15px 28px", background: T.ink, color: T.cream, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase" }}>Book an appointment</Link>
+              <Link to="/book-appointment#book" className="v2-btn-ink v2-fullcta" style={{ padding: "15px 28px", background: T.ink, color: T.cream, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase" }}>Book an appointment</Link>
               <a href="https://www.google.com/maps/dir/?api=1&destination=7+The+Square+Beeston+Nottingham+NG9+2JG" target="_blank" rel="noopener noreferrer" className="v2-textlink" style={{ color: T.text }}>Get directions</a>
               <a href="tel:+441159257552" className="v2-textlink" style={{ color: T.text }}>0115 925 7552</a>
               <a href="mailto:has@mccullochjewellers.co.uk" className="v2-textlink" style={{ color: T.text }}>has@mccullochjewellers.co.uk</a>
