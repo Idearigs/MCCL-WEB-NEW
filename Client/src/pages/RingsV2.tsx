@@ -5,6 +5,7 @@ import FooterV2 from "../components/home-v2/FooterV2";
 import CategoryCopyV2 from "../components/home-v2/CategoryCopyV2";
 import { T, FONT_DISPLAY, FONT_BODY } from "../components/home-v2/tokens";
 import InStockTag from "../components/home-v2/InStockTag";
+import { LIVE, ORDER, facetsFromName } from "../components/home-v2/ringFacets";
 import API_BASE_URL, { getMediaUrl } from "../config/api";
 import { useFavorites } from "../contexts/FavoritesContext";
 import { LISTING_CSS, GROUND, TILE, PAGE_SIZE, PAGE_X, BAR_TOP_CSS, M_BAR_TOP_CSS, Chev, XICON, PillTick, useFilterPanel } from "../components/home-v2/listingShared";
@@ -40,8 +41,6 @@ interface Product {
 }
 
 type GroupKey = "availability" | "category" | "style" | "gem" | "metal" | "collection";
-const LIVE = "Ready to ship";
-const ORDER = "Made to order";
 const GROUP_DEFS: { key: GroupKey; title: string; short: string }[] = [
   { key: "availability", title: "Availability", short: "Availability" },
   { key: "category", title: "Category", short: "Category" },
@@ -143,26 +142,9 @@ const RingsV2 = (): JSX.Element => {
       .finally(() => setLoading(false));
   }, []);
 
-  // Ready-to-ship rings carry no admin tags, so without this they never matched a Style, Stone or
-  // Metal filter. Their names follow one pattern ("Sapphire Halo Ring in 18ct Yellow Gold"), so the
-  // facets are read from the name; the option names match /filters/* exactly.
-  const fromName = (name: string) => {
-    const t = name.toLowerCase();
-    const hit = (pairs: [RegExp, string][]) => pairs.filter(([re]) => re.test(t)).map(([, v]) => v);
-    const metals = hit([[/yellow gold/, "Yellow Gold"], [/white gold/, "White Gold"], [/(rose|red) gold/, "Rose Gold"], [/platinum/, "Platinum"], [/silver/, "Silver"]]);
-    const gems = hit([[/yellow diamond/, "Yellow Diamond"], [/black diamond/, "Black Diamond"], [/lab[- ](grown )?diamond/, "Lab Grown Diamond"],
-      [/sapphire/, "Sapphire"], [/ruby/, "Ruby"], [/emerald(?! cut)/, "Emerald"], [/aquamarine/, "Aquamarine"], [/tanzanite/, "Tanzanite"], [/amethyst/, "Amethyst"],
-      [/topaz/, "Topaz"], [/morganite/, "Morganite"], [/peridot/, "Peridot"], [/tourmaline/, "Tourmaline"], [/zircon/, "Zircon"], [/spinel/, "Spinel"]]);
-    if (/diamond/.test(t.replace(/(yellow|black|lab[- ](grown )?) ?diamond/g, "")) && !gems.some(g => /Diamond/.test(g))) gems.push("Natural Diamond");
-    const styles = hit([[/solitaire/, "Solitaire"], [/shoulder/, "Shoulder Set"], [/hidden halo/, "Hidden Halo"], [/(?<!hidden )halo/, "Halo"],
-      [/trilogy|three[- ]stone/, "Trilogy"], [/bezel|rub[- ]over/, "Bezel"], [/vintage/, "Vintage"], [/cluster/, "Cluster"], [/five[- ]stone|5[- ]stone/, "5 Stones"],
-      [/contemporary|modern/, "Modern/Contemporary"], [/cross ?over/, "Cross Over"]]);
-    return { metals, gems, styles };
-  };
-
   // Normalise each product's facet fields once
   const rows = useMemo(() => products.map(p => {
-    const named = fromName(p.name || "");
+    const named = facetsFromName(p.name || "");
     const styles = (p.ringTypes || []).map(r => r.name);
     const gems = (p.gemstones || []).map(g => g.name);
     const metals = (p.available_metals || []).map(m => m.name).concat(p.primary_metal?.name ? [p.primary_metal.name] : []);

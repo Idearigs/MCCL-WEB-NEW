@@ -8,6 +8,8 @@ import API_BASE_URL, { getMediaUrl } from "../config/api";
 import { useFavorites } from "../contexts/FavoritesContext";
 import { LISTING_CSS, GROUND, TILE, PAGE_SIZE, PAGE_X, BAR_TOP_CSS, M_BAR_TOP_CSS, Chev, XICON, PillTick, useFilterPanel } from "../components/home-v2/listingShared";
 import { useListingState, useListingRestored, useChangeEffect, useScrollRestore, fetchListingJson } from "../hooks/useListingState";
+import InStockTag from "../components/home-v2/InStockTag";
+import { LIVE, ORDER, facetsFromName, isEngagementStyle } from "../components/home-v2/ringFacets";
 
 /**
  * Engagement rings listing — v2 redesign (design_handoff_mcculloch_product_and_listing).
@@ -23,6 +25,7 @@ interface Ref { id: string; name: string; slug: string }
 interface Product {
   id: string; name: string; slug: string; price: string; base_price: number; sale_price?: number;
   is_featured?: boolean;
+  is_live_stock?: boolean;
   category: { slug: string };
   collection?: { name: string } | null;
   ringTypes?: Ref[]; gemstones?: Ref[];
@@ -32,8 +35,9 @@ interface Product {
   images?: { url: string; alt: string; is_primary?: boolean }[];
 }
 
-type GroupKey = "style" | "gem" | "metal" | "collection";
+type GroupKey = "availability" | "style" | "gem" | "metal" | "collection";
 const GROUP_DEFS: { key: GroupKey; title: string; short: string }[] = [
+  { key: "availability", title: "Availability", short: "Availability" },
   { key: "style", title: "Ring styles", short: "Style" },
   { key: "gem", title: "Gemstones", short: "Gemstone" },
   { key: "metal", title: "Metals", short: "Metal" },
@@ -58,15 +62,18 @@ const EngagementRingsV2 = (): JSX.Element => {
   const [metalNameById, setMetalNameById] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [facetsLoading, setFacetsLoading] = useState(true);
-  const [opts, setOpts] = useState<Record<GroupKey, string[]>>({ style: [], gem: [], metal: [], collection: [] });
+  const [opts, setOpts] = useState<Record<GroupKey, string[]>>({ availability: [LIVE, ORDER], style: [], gem: [], metal: [], collection: [] });
 
   // Filters, sort, products shown and each card's gold colour are kept for this visit, so Back
   // from a ring brings them back (hooks/useListingState.ts).
   const restored = useListingRestored();
-  const [sel, setSel] = useListingState<Record<GroupKey, string[]>>("sel", { style: [], gem: [], metal: [], collection: [] });
+  const EMPTY: Record<GroupKey, string[]> = { availability: [], style: [], gem: [], metal: [], collection: [] };
+  const [selSaved, setSel] = useListingState<Record<GroupKey, string[]>>("sel", EMPTY);
+  // A visit saved before Availability existed has no entry for it.
+  const sel: Record<GroupKey, string[]> = { ...EMPTY, ...selSaved };
   const [maxPrice, setMaxPrice] = useListingState("maxPrice", 12000);
   const [sort, setSort] = useListingState("sort", "featured");
-  const [open, setOpen] = useListingState<Record<GroupKey, boolean>>("open", { style: true, gem: true, metal: false, collection: false });
+  const [open, setOpen] = useListingState<Record<GroupKey, boolean>>("open", { availability: true, style: true, gem: true, metal: false, collection: false });
   const [panel, setPanel] = useState<PanelKey | null>(null); // which filter panel is open on a laptop
   const [cardMetal, setCardMetal] = useListingState<Record<string, string>>("cardMetal", {}); // gold colour picked on each card
   const [shown, setShown] = useListingState("shown", PAGE_SIZE); // how many results are on screen
@@ -95,8 +102,9 @@ const EngagementRingsV2 = (): JSX.Element => {
       if (v === "all") { shopAll = true; seed[key] = opts[key]; setOpen(o => ({ ...o, [key]: true })); }
       else seed[key] = [v];
     }
+    const av = searchParams.get("availability"); if (av === "live") seed.availability = [LIVE]; if (av === "order") seed.availability = [ORDER];
     if (!Object.keys(seed).length) return;
-    setSel(s => shopAll ? { style: [], gem: [], metal: [], collection: [], ...seed } : { ...s, ...seed });
+    setSel(s => shopAll ? { ...EMPTY, ...seed } : { ...EMPTY, ...s, ...seed });
   }, [searchParams, opts, restored]);
 
   // Reference facets
@@ -105,6 +113,7 @@ const EngagementRingsV2 = (): JSX.Element => {
     Promise.all([grab("filters/ring-types"), grab("filters/gemstones"), grab("filters/metals"), grab("filters/collections")])
       .then(([styles, gems, metals, collections]: Ref[][]) => {
         setOpts({
+          availability: [LIVE, ORDER],
           style: styles.map(x => x.name),
           gem: gems.map(x => x.name),
           metal: metals.filter(x => !x.name.startsWith("_TEST")).map(x => x.name),
@@ -118,36 +127,48 @@ const EngagementRingsV2 = (): JSX.Element => {
   // Full catalogue (client-side filtering → live counts)
   useEffect(() => {
     setLoading(true);
-    fetchListingJson(`${API_BASE_URL}/products?category=engagement-rings&sort=sort_order&order=asc&limit=300`, restored)
-      .then(d => { if (d.success) setProducts(d.data.products || []); })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    // Made-to-order engagement rings, plus the ready-to-ship rings in an engagement style
+    // (solitaire, halo, trilogy…). Eternity and plain bands stay on All rings.
+    const made = fetchListingJson(`${API_BASE_URL}/products?category=engagement-rings&sort=sort_order&order=asc&limit=300`, restored)
+      .then(d => (d.success ? d.data.products || [] : []) as Product[]).catch(() => [] as Product[]);
+    const stock = fetchListingJson(`${API_BASE_URL}/products?category=rings&live_stock=true&sort=sort_order&order=asc&limit=300`, restored)
+      .then(d => ((d.success ? d.data.products || [] : []) as Product[]).filter(p => p.is_live_stock && p.category?.slug !== "engagement-rings" && isEngagementStyle(p.name || "")))
+      .catch(() => [] as Product[]);
+    Promise.all([made, stock]).then(([a, b]) => setProducts([...a, ...b])).finally(() => setLoading(false));
   }, []);
 
   // Normalise each product's facet fields once
-  const rows = useMemo(() => products.map(p => ({
-    p,
-    styles: (p.ringTypes || []).map(r => r.name),
-    gems: (p.gemstones || []).map(g => g.name),
-    metals: (p.available_metals || []).map(m => m.name).concat(p.primary_metal?.name ? [p.primary_metal.name] : []),
-    collection: p.collection?.name || "",
-    price: p.sale_price || p.base_price || 0,
-    hasImage: !!(p.image?.url || p.images?.[0]?.url),
-  })), [products]);
+  const rows = useMemo(() => products.map(p => {
+    const named = facetsFromName(p.name || "");
+    const styles = (p.ringTypes || []).map(r => r.name);
+    const gems = (p.gemstones || []).map(g => g.name);
+    const metals = (p.available_metals || []).map(m => m.name).concat(p.primary_metal?.name ? [p.primary_metal.name] : []);
+    return {
+      p,
+      availability: p.is_live_stock ? LIVE : ORDER,
+      styles: styles.length ? styles : named.styles,
+      gems: gems.length ? gems : named.gems,
+      metals: metals.length ? metals : named.metals,
+      collection: p.collection?.name || "",
+      price: p.sale_price || p.base_price || 0,
+      hasImage: !!(p.image?.url || p.images?.[0]?.url),
+    };
+  }), [products]);
 
   // Every option ticked = no restriction (so rings without a value for that group stay in).
   const off = (k: GroupKey) => !sel[k].length || (opts[k].length > 0 && opts[k].every(o => sel[k].includes(o)));
   const matches = (r: typeof rows[number], ignore?: GroupKey) => {
+    const okAvail = ignore === "availability" || off("availability") || sel.availability.includes(r.availability);
     const okStyle = ignore === "style" || off("style") || sel.style.some(v => r.styles.includes(v));
     const okGem = ignore === "gem" || off("gem") || sel.gem.some(v => r.gems.includes(v));
     const okMetal = ignore === "metal" || off("metal") || sel.metal.some(v => r.metals.includes(v));
     const okCol = ignore === "collection" || off("collection") || sel.collection.includes(r.collection);
     const okPrice = r.price <= maxPrice;
-    return okStyle && okGem && okMetal && okCol && okPrice;
+    return okAvail && okStyle && okGem && okMetal && okCol && okPrice;
   };
 
   const fieldFor = (r: typeof rows[number], key: GroupKey): string[] =>
-    key === "style" ? r.styles : key === "gem" ? r.gems : key === "metal" ? r.metals : [r.collection];
+    key === "availability" ? [r.availability] : key === "style" ? r.styles : key === "gem" ? r.gems : key === "metal" ? r.metals : [r.collection];
 
   // Leave out options no ring in the range has (for example a metal we do not offer here), unless already chosen.
   const visibleOpts = (k: GroupKey) => opts[k].filter(o => sel[k].includes(o) || rows.some(r => fieldFor(r, k).includes(o)));
@@ -160,7 +181,8 @@ const EngagementRingsV2 = (): JSX.Element => {
     if (sort === "low") list = [...list].sort((a, b) => a.price - b.price);
     else if (sort === "high") list = [...list].sort((a, b) => b.price - a.price);
     else if (sort === "new") list = [...list].reverse();
-    else list = [...list].sort((a, b) => Number(b.hasImage) - Number(a.hasImage)); // featured: with-image first
+    // Featured: made-to-order rings first (as the page has always opened), then ready to ship, so the two kinds are not mixed.
+    else list = [...list].sort((a, b) => (a.availability === ORDER ? 0 : 1) - (b.availability === ORDER ? 0 : 1) || Number(b.hasImage) - Number(a.hasImage));
     return list;
   }, [rows, sel, maxPrice, sort]);
 
@@ -172,9 +194,9 @@ const EngagementRingsV2 = (): JSX.Element => {
 
   const { barRef, mainRef, toResults } = useFilterPanel(!!panel, () => setPanel(null));
   const toggle = (key: GroupKey, val: string) => {
-    setSel(s => ({ ...s, [key]: s[key].includes(val) ? s[key].filter(v => v !== val) : [...s[key], val] })); toResults();
+    setSel(s => { const cur = s[key] || []; return { ...EMPTY, ...s, [key]: cur.includes(val) ? cur.filter(v => v !== val) : [...cur, val] }; }); toResults();
   };
-  const clearAll = () => { setSel({ style: [], gem: [], metal: [], collection: [] }); setMaxPrice(12000); toResults(); };
+  const clearAll = () => { setSel(EMPTY); setMaxPrice(12000); toResults(); };
   const showLabel = (n: number) => `Show ${n} ${n === 1 ? "ring" : "rings"}`;
 
   // A fully ticked group shows as one "All …" chip; removing it clears that group.
@@ -255,7 +277,7 @@ const EngagementRingsV2 = (): JSX.Element => {
         {/* Page header — centred and compact, so the rings start high on the page */}
         <section className="erv2-head" style={{ padding: "0 clamp(24px,3vw,52px) clamp(34px,3.8vw,56px)", textAlign: "center" }}>
           <h1 style={{ fontFamily: FONT_DISPLAY, fontWeight: 400, fontSize: "clamp(28px, 3.2vw, 44px)", lineHeight: 1.15, margin: "0 0 16px", color: T.text }}>Engagement rings</h1>
-          <p style={{ margin: "0 auto", maxWidth: "46ch", fontSize: 15.5, lineHeight: 1.7, color: T.text }}>Every ring is made to order in our own workshop. Choose a setting and we will cut and set the stone to your specification.</p>
+          <p style={{ margin: "0 auto", maxWidth: "46ch", fontSize: 15.5, lineHeight: 1.7, color: T.text }}>Made to order in our own workshop, with the stone cut and set to your specification, or ready to ship from our Beeston showroom.</p>
         </section>
 
         {/* Phone filter row: Filter on the left, the ring count in the middle, Sort on the right */}
@@ -378,6 +400,7 @@ const EngagementRingsV2 = (): JSX.Element => {
             ) : (
               <div style={{ display: "grid", gap: "clamp(28px,3vw,44px) clamp(16px,1.6vw,28px)", marginTop: 32 }} className="erv2-grid">
                 {results.slice(0, shown).map(({ p }) => {
+                  const stock = !!p.is_live_stock;
                   const imgs = p.images || [];
                   const metalOf = (i: any) => metalNameById[i?.metal_id] || "";
                   // The gold colours this ring is photographed in: one dot each under the card.
@@ -389,8 +412,9 @@ const EngagementRingsV2 = (): JSX.Element => {
                   const pMetal = (primaryObj as any)?.metal_id;
                   const shownKey = colours.find(c => c.image === primaryObj)?.key;
                   // Hover: another angle of the same metal colour only, never a different colour.
-                  const second = pMetal ? imgs.find(i => i.url && i.url !== img && (i as any).metal_id === pMetal)?.url : undefined;
-                  const href = `/engagement-rings/${p.slug}`;
+                  const second = pMetal ? imgs.find(i => i.url && i.url !== img && (i as any).metal_id === pMetal)?.url
+                    : stock ? imgs.find(i => i.url && i.url !== img)?.url : undefined; // stock rings: front view on hover
+                  const href = stock ? `/${p.category?.slug || "rings"}/${p.slug}` : `/engagement-rings/${p.slug}`;
                   const saved = isFavorite(p.id);
                   return (
                     <div key={p.id} className={`erv2-card${second ? " has-alt" : ""}`} style={{ position: "relative" }}>
@@ -400,12 +424,21 @@ const EngagementRingsV2 = (): JSX.Element => {
                             ? <img key={img} src={getMediaUrl(img)} alt={`${p.name}${chosen ? ` in ${chosen.label.toLowerCase()}` : ""}`} className="erv2-blend erv2-main-img" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: "7%" }} loading="lazy" />
                             : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: FONT_DISPLAY, color: T.muted }}>{p.name}</div>}
                           {second && <img key={second} src={getMediaUrl(second)} alt="" aria-hidden="true" className="erv2-card-alt erv2-blend" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: "7%" }} loading="lazy" />}
-                          {p.is_featured && <span style={{ position: "absolute", top: 14, left: 14, fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: T.textMuted }}>Bestseller</span>}
+                          {(stock || p.is_featured) && <span style={{ position: "absolute", top: 14, left: 14, fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: T.textMuted }}>{stock ? LIVE : "Bestseller"}</span>}
                           <span className="erv2-add">Add to bag</span>
                         </div>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginTop: 14, fontSize: 14.5, color: T.text }}>
-                          <span>{p.name}</span><span style={{ color: T.textMuted }}>{p.price}</span>
-                        </div>
+                        {stock ? (
+                          // Stock ring names are long, so the price sits under the name rather than beside it
+                          <>
+                            <div style={{ marginTop: 14, fontSize: 14.5, lineHeight: 1.45, color: T.text }}>{p.name}</div>
+                            <div style={{ marginTop: 5, fontSize: 14, color: T.textMuted }}>{p.price}</div>
+                            <InStockTag />
+                          </>
+                        ) : (
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginTop: 14, fontSize: 14.5, color: T.text }}>
+                            <span>{p.name}</span><span style={{ color: T.textMuted }}>{p.price}</span>
+                          </div>
+                        )}
                       </Link>
                       {colours.length > 1 && (
                         <div role="group" aria-label={`${p.name}: show in`} className="erv2-dots" style={{ display: "flex", marginTop: 2, marginLeft: -9 }}>
